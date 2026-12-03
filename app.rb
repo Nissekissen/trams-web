@@ -93,7 +93,7 @@ class TramsApp < Sinatra::Base
     end
 
     def ride_params
-      params.slice('user_id', 'tram_id', 'line', 'ridden_on')
+      params.slice('tram_id', 'line', 'ridden_on')
     end
 
     def load_home_data(user_id)
@@ -447,13 +447,13 @@ class TramsApp < Sinatra::Base
   # Rides
   # ---------------------------------------------------------------
   post '/rides' do
-    @ride = Ride.new(ride_params)
+    require_login
+    @ride = current_user.rides.new(ride_params)
     if @ride.save
-      session[:user_id] = @ride.user_id
       session[:complete_ride_id] = @ride.id
       redirect "/rides/#{@ride.id}/complete"
     else
-      load_home_data(@ride.user_id)
+      load_home_data(current_user.id)
       erb :index
     end
   end
