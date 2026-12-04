@@ -1,0 +1,67 @@
+<dialog class="sheet" id="log-sheet" aria-labelledby="log-sheet-title">
+  <header class="between">
+    <div class="cluster">
+      <h2 class="headline-md" id="log-sheet-title">Logga resa</h2>
+      <label class="date-pill">
+        <span id="log-date-label">Idag</span>
+        <%= icon 'expand_more' %>
+        <input type="date" name="ridden_on" form="log-form" aria-label="Datum"
+               value="<%= Ride.today %>" max="<%= Ride.today %>" required>
+      </label>
+    </div>
+    <form method="dialog">
+      <button class="button button--icon" aria-label="Stäng" autofocus><%= icon 'close' %></button>
+    </form>
+  </header>
+
+  <form method="post" action="/rides" class="stack-lg" id="log-form">
+    <%= csrf_tag %>
+
+    <section class="stack-sm">
+      <h3 class="eyebrow" id="log-model-heading">1. Modell</h3>
+      <div class="chips" role="radiogroup" aria-labelledby="log-model-heading">
+        <% @models.each do |model| %>
+          <% next if model.trams.empty? %>
+          <label class="chip">
+            <input type="radio" name="model_filter" value="<%= model.id %>"><span><%= h(model.name) %></span>
+          </label>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="stack-sm">
+      <h3 class="eyebrow">
+        <span>2. Spårvagn</span>
+        <span class="accent" id="log-count" aria-live="polite"></span>
+      </h3>
+      <label class="search">
+        <%= icon 'search' %>
+        <input type="search" id="log-search" placeholder="Sök ID eller namn..." aria-label="Sök spårvagn" autocomplete="off" enterkeyhint="done">
+        <button type="button" id="log-search-clear" aria-label="Rensa sökning"><%= icon 'cancel' %></button>
+      </label>
+      <div class="results list" id="log-results" role="radiogroup" aria-label="Sökträffar" hidden>
+        <% @models.each do |model| %>
+          <% model.trams.each do |tram| %>
+            <%= component :tram_option, tram: tram, model: model %>
+          <% end %>
+        <% end %>
+      </div>
+      <p class="results-empty muted" id="log-empty" hidden>Ingen spårvagn matchar sökningen.</p>
+    </section>
+
+    <section class="stack-sm">
+      <h3 class="eyebrow" id="log-line-heading">3. Linje</h3>
+      <div class="line-tiles" role="radiogroup" aria-labelledby="log-line-heading">
+        <% Ride::LINES.each do |line| %>
+          <label class="line-tile" style="<%= line_style(line) %>">
+            <input type="radio" name="line" value="<%= line %>"><span><%= line %></span>
+          </label>
+        <% end %>
+      </div>
+    </section>
+
+    <button type="submit" class="button button--primary button--block" id="log-submit" disabled>
+      <%= icon 'check' %><span id="log-submit-label">Logga resa</span>
+    </button>
+  </form>
+</dialog>

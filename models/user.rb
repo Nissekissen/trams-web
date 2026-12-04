@@ -165,7 +165,7 @@ class User < ActiveRecord::Base
   end
 
   def stats
-    week_start = Date.today - ((Date.today.wday - 1) % 7)
+    week_start = Ride.today - ((Ride.today.wday - 1) % 7)
 
     {
       rideCount: rides.count,
@@ -218,6 +218,23 @@ class User < ActiveRecord::Base
         last_ride: last_ride
       }
     }
+  end
+
+  # Consecutive days with at least one ride, counting back from today. A streak
+  # that ended yesterday is still alive, since today's ride can extend it;
+  # active_today tells the two apart.
+  def current_streak(today = Ride.today)
+    ride_days = rides.distinct.pluck(:ridden_on).to_set
+    active_today = ride_days.include?(today)
+
+    day = active_today ? today : today - 1
+    days = 0
+    while ride_days.include?(day)
+      days += 1
+      day -= 1
+    end
+
+    { days: days, active_today: active_today }
   end
 
   private

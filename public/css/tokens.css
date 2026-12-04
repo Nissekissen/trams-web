@@ -1,0 +1,99 @@
+/* Design tokens, from trams_design_system.md.
+ * Line colours are not here: Ride::LINE_COLORS is the source, passed to
+ * components as --line-bg / --line-fg. */
+:root {
+  color-scheme: light dark;
+
+  --primary: #004dae;
+  --on-primary: #ffffff;
+  --primary-container: #1565d8;
+  --on-primary-container: #e6ebff;
+  --primary-lip: #003680;
+  --secondary-container: #b7ccff;
+  --on-secondary-container: #425581;
+  --tertiary: #8d3800;
+  --tertiary-container: #b44900;
+  --on-tertiary-container: #ffe7dd;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+  --success: #16803c;
+  --warning: #b45309;
+  --surface: #faf9ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f2f3fd;
+  --surface-container: #ecedf7;
+  --surface-container-high: #e7e7f2;
+  --on-surface: #191b22;
+  --on-surface-variant: #424753;
+  --outline: #727785;
+  --outline-variant: #c2c6d6;
+  --scrim: rgb(0 0 0 / 0.4);
+
+  /* Roles that map to different tokens in dark mode */
+  --card: var(--surface-container-lowest);
+  --card-muted: var(--surface-container);
+  --divider: var(--surface-container);
+  --fill: var(--primary);                 /* primary buttons, selected states */
+  --on-fill: var(--on-primary);
+  --fill-hover: var(--primary-container);
+  --flame: var(--warning);
+
+  --font-headline: "Nunito", system-ui, sans-serif;
+  --font-body: "Commissioner", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-section: 32px;
+  --page-margin: 16px;
+  --page-width: 480px;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --press: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --state: 100ms ease-out;
+  --enter: 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #afc6ff;
+    --on-primary: #002d6c;
+    --secondary-container: #324671;
+    --on-secondary-container: #a1b5e6;
+    --tertiary: #ffb694;
+    --error: #ffb4ab;
+    --on-error: #690005;
+    --error-container: #93000a;
+    --on-error-container: #ffdad6;
+    --success: #6fdc8c;
+    --surface: #11131a;
+    --surface-container-lowest: #0b0e15;
+    --surface-container-low: #191b22;
+    --surface-container: #1d1f27;
+    --surface-container-high: #272a31;
+    --on-surface: #e1e2ec;
+    --on-surface-variant: #c2c6d6;
+    --outline: #8c909f;
+    --outline-variant: #424753;
+    --scrim: rgb(0 0 0 / 0.6);
+
+    --card: var(--surface-container-low);
+    --card-muted: var(--surface-container-lowest);
+    --divider: var(--surface-container-high);
+    --fill: var(--primary-container);
+    --on-fill: var(--on-primary-container);
+    --fill-hover: #1d6fe6;
+    --flame: var(--tertiary);
+  }
+}

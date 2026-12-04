@@ -1,0 +1,366 @@
+/* ================================================================
+   Tactile lip: 2px border with a 4px bottom edge. On pressable elements
+   the bottom 2px are a box-shadow, so pressing can animate the move and
+   the shrinking edge together without affecting layout. Set --lip to
+   change the edge colour.
+   ================================================================ */
+
+/* ---------- Button ----------
+   <button class="button button--primary button--block">
+   Variants: --primary (default look is secondary), --danger, --ghost
+   Shapes:   --block, --pill, --icon, --round                       */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
+  background: var(--card);
+  color: var(--on-surface);
+  --lip: var(--outline-variant);
+  border: 2px solid var(--lip);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 0 var(--lip);
+  margin-bottom: 2px; /* room for the shadow */
+  font: 700 15px/20px var(--font-headline);
+  letter-spacing: 0.25px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--press), box-shadow var(--press), background-color var(--state);
+}
+.button:hover { background: var(--surface-container-low); }
+.button:active { transform: translateY(2px); box-shadow: 0 0 0 var(--lip); }
+.button--primary { background: var(--fill); color: var(--on-fill); --lip: var(--primary-lip); }
+.button--primary:hover { background: var(--fill-hover); }
+.button--danger { background: var(--error); color: var(--on-error); --lip: var(--on-error-container); }
+.button--danger:hover { background: var(--error); filter: brightness(1.08); }
+.button--ghost { background: transparent; --lip: transparent; color: var(--primary); }
+.button--block { display: flex; width: 100%; }
+.button--pill {
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-full);
+  color: var(--primary);
+  font: 600 12px/16px var(--font-body);
+  letter-spacing: 0.5px;
+}
+.button--icon { width: 40px; height: 38px; padding: 0; flex-shrink: 0; }
+.button--round { border-radius: var(--radius-full); }
+.button:disabled, .button[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+/* ---------- Card ----------
+   Variants: --hero, --muted, --active, --interactive (use on <a>/<button>) */
+:where(.card) { display: block; } /* zero specificity, so .stack can make a card flex */
+.card {
+  background: var(--card);
+  color: var(--on-surface);
+  border: 2px solid var(--outline-variant);
+  border-bottom-width: 4px;
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+}
+.card--hero { background: var(--fill); color: var(--on-fill); border-color: var(--primary-lip); border-radius: var(--radius-lg); }
+.card--muted { background: var(--card-muted); border-bottom-width: 2px; }
+.card--active { border-color: var(--primary); }
+.card--flush { padding: 0; overflow: hidden; }
+.card--interactive {
+  --lip: var(--outline-variant);
+  border-bottom-width: 2px;
+  box-shadow: 0 2px 0 var(--lip);
+  margin-bottom: 2px;
+  transition: transform var(--press), box-shadow var(--press);
+  cursor: pointer;
+  text-decoration: none;
+}
+.card--interactive:active { transform: translateY(2px); box-shadow: 0 0 0 var(--lip); }
+.card--interactive.card--hero { --lip: var(--primary-lip); }
+.card--interactive.card--active { --lip: var(--primary); }
+.card--interactive.card--muted { --lip: transparent; }
+
+/* ---------- Line badge ----------
+   <span class="line-badge" style="--line-bg:#0079c1; --line-fg:#fefefe">3</span>
+   Sizes: --sm, (default), --lg */
+.line-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: var(--line-bg);
+  color: var(--line-fg);
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  font: 700 15px/1 var(--font-headline);
+  font-variant-numeric: tabular-nums;
+}
+.line-badge--sm { width: 28px; height: 28px; border-width: 1px; font-size: 12px; }
+.line-badge--lg { width: 56px; height: 56px; border-radius: var(--radius); font-size: 24px; }
+
+/* ---------- Small labels ---------- */
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--on-surface-variant);
+  font: 600 12px/16px var(--font-body);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.tram-id { font: 700 18px/24px var(--font-mono); font-variant-numeric: tabular-nums; }
+.tram-id--ridden { color: var(--primary); }
+.tram-id--hero { font-size: 48px; line-height: 52px; }
+.model-tag {
+  display: inline-block;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--card);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface-variant);
+  font: 600 13px/18px var(--font-mono);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--surface-container-low);
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  font: 700 12px/16px var(--font-headline);
+  font-variant-numeric: tabular-nums;
+}
+.pill--streak { background: var(--tertiary-container); color: var(--on-tertiary-container); border-color: transparent; }
+.pill--on-hero { background: var(--primary-lip); color: #fff; border-color: transparent; font-size: 15px; line-height: 20px; }
+
+/* ---------- Progress ----------
+   <div class="progress" role="progressbar" ... style="--value: 9%"><div></div></div> */
+.progress { height: 10px; background: var(--surface-container-high); border-radius: var(--radius-full); overflow: hidden; }
+.progress > div { width: var(--value, 0%); height: 100%; background: var(--fill); border-radius: inherit; }
+.progress--sm { width: 96px; flex-shrink: 0; }
+.progress--hero { height: 16px; padding: var(--space-xs); background: var(--primary-lip); }
+.progress--hero > div { background: var(--on-fill); }
+
+/* ---------- Stat tile ---------- */
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  text-align: center;
+}
+.stat-value { display: flex; align-items: center; gap: var(--space-xs); font: 800 32px/36px var(--font-headline); font-variant-numeric: tabular-nums; }
+
+/* ---------- Text field ----------
+   <div class="field"><label>..</label><input class="input"></div>
+   Add field--error and a .field-error line for errors. */
+.field { display: flex; flex-direction: column; gap: var(--space-xs); }
+.field > label { color: var(--on-surface-variant); font: 600 12px/16px var(--font-body); letter-spacing: 0.5px; }
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius);
+  font-size: 16px; /* below 16px iOS zooms in on focus */
+}
+.input::placeholder { color: var(--outline); }
+.input:focus { outline: none; border-color: var(--primary); }
+select.input { appearance: auto; }
+textarea.input { min-height: 96px; resize: vertical; }
+.field--error .input { border-color: var(--error); }
+.field-error { color: var(--error); }
+.input-wrap { position: relative; }
+.input-wrap .input { padding-right: 44px; }
+.input-wrap button { position: absolute; right: var(--space-md); top: 50%; translate: 0 -50%; display: flex; padding: 0; background: none; border: 0; color: var(--on-surface-variant); }
+
+.alert { padding: var(--space-md) var(--space-lg); border-radius: var(--radius); background: var(--error-container); color: var(--on-error-container); }
+.alert--success { background: var(--card); color: var(--on-surface); border: 2px solid var(--success); }
+
+/* ---------- Search field ----------
+   <label class="search"><span class="icon">search</span><input type="search"><button>…</button></label> */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--card);
+  border: 2px solid var(--outline-variant);
+  border-bottom-width: 4px;
+  border-radius: var(--radius-md);
+  color: var(--outline);
+}
+.search:focus-within { border-color: var(--primary); color: var(--primary); }
+.search input { flex: 1; min-width: 0; padding: 0; background: none; border: 0; outline: none; color: var(--on-surface); font-size: 16px; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { display: flex; padding: 0; background: none; border: 0; color: var(--outline); }
+.search input:placeholder-shown ~ button { visibility: hidden; }
+
+/* ---------- Choice chips and line tiles (radio buttons) ----------
+   <div class="chips"><label class="chip"><input type="radio" name="model" value="1"><span>M32</span></label></div>
+   <div class="line-tiles"><label class="line-tile" style="--line-bg:…; --line-fg:…"><input type="radio" name="line" value="3"><span>3</span></label></div> */
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
+.line-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-sm); }
+.chip, .line-tile { position: relative; cursor: pointer; }
+.chip input, .line-tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span, .line-tile span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 2px solid var(--outline-variant);
+  border-bottom-width: 4px;
+  pointer-events: none;
+}
+.chip span { background: var(--card); border-radius: var(--radius-md); font: 600 16px/1 var(--font-mono); }
+.chip input:checked + span { background: var(--fill); color: var(--on-fill); border-color: var(--primary-lip); }
+.line-tile span { background: var(--line-bg); color: var(--line-fg); border-radius: var(--radius-sm); font: 700 15px/1 var(--font-headline); }
+.line-tile input:checked + span { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.chip input:focus-visible + span, .line-tile input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* ---------- Segmented control ----------
+   Links:  <nav class="segmented"><a aria-current="page">Linjer</a>…</nav>
+   Radios: <div class="segmented"><label><input type="radio" …><span>Alla</span></label>…</div> */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  background: var(--surface-container-low);
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.segmented > a, .segmented span {
+  display: block;
+  padding: var(--space-xs);
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  text-align: center;
+  font: 700 12px/20px var(--font-headline);
+}
+.segmented label { position: relative; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmented span { pointer-events: none; }
+.segmented > a[aria-current="page"], .segmented input:checked + span { background: var(--fill); color: var(--on-fill); border-bottom-color: var(--primary-lip); }
+.segmented input:focus-visible + span { outline: 2px solid var(--primary); }
+
+/* ---------- List ----------
+   <ul class="card card--flush list"><li class="row">…</li></ul>
+   Rides, link rows, status rows and search results are all .row */
+.list > :not(:first-child) { border-top: 2px solid var(--divider); } /* must outrank .row's border: 0 */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  background: none;
+  border: 0;
+  color: var(--on-surface);
+  text-align: left;
+}
+a.row:hover, button.row:hover { background: var(--surface-container-low); }
+.row[aria-selected="true"] { background: color-mix(in srgb, var(--secondary-container) 40%, transparent); }
+.row-main { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
+.row-text { display: flex; flex-direction: column; min-width: 0; }
+.row-end { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-xs); flex-shrink: 0; }
+
+/* ---------- Search results (radio rows) ----------
+   <div class="results list"><label class="row result"><input type="radio">…</label></div> */
+.results { background: var(--surface-container-low); border: 2px solid var(--outline-variant); border-radius: var(--radius-md); overflow: hidden; }
+.result { position: relative; cursor: pointer; }
+.result:hover { background: var(--surface-container); }
+.result input { position: absolute; opacity: 0; pointer-events: none; }
+.result:has(input:checked) { background: color-mix(in srgb, var(--secondary-container) 40%, transparent); }
+.result:has(input:checked) .tram-id { color: var(--primary); }
+.result:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -4px; }
+.result-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results-empty { padding: var(--space-md) var(--space-lg); text-align: center; }
+
+/* ---------- Date pill: a pill with an invisible date input on top ---------- */
+.date-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+  background: var(--surface-container-low);
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  color: var(--on-surface-variant);
+  font: 600 13px/18px var(--font-mono);
+  white-space: nowrap;
+}
+.date-pill input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.date-pill:focus-within { border-color: var(--primary); }
+
+/* ---------- Disclosure ----------
+   <details class="card card--flush disclosure"><summary class="row">…<span class="icon">expand_more</span></summary>
+   <div class="disclosure-body">…</div></details> */
+.disclosure > summary { list-style: none; cursor: pointer; }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary > .icon:last-child { transition: rotate var(--state); }
+.disclosure[open] > summary > .icon:last-child { rotate: 180deg; }
+.disclosure-body { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md) var(--space-lg) var(--space-lg); border-top: 2px solid var(--divider); }
+.disclosure--danger { background: var(--error-container); border-color: var(--error); }
+.disclosure--danger > summary, .disclosure--danger .disclosure-body { color: var(--on-error-container); border-color: transparent; }
+.disclosure--danger > summary:hover { background: none; }
+
+/* ---------- Check list, divider, avatar ---------- */
+.checklist { display: flex; flex-direction: column; gap: var(--space-sm); }
+.checklist li { display: flex; align-items: center; gap: var(--space-sm); }
+.divider { display: flex; align-items: center; gap: var(--space-md); color: var(--on-surface-variant); font: 600 12px/16px var(--font-body); }
+.divider::before, .divider::after { content: ""; flex: 1; height: 2px; background: var(--surface-container-high); }
+.avatar { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; background: var(--surface-container-low); border: 2px solid var(--secondary-container); border-radius: var(--radius-full); color: var(--primary); }
+
+/* ---------- Top bar ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg) 0 var(--space-sm); }
+
+/* ---------- Bottom dock ----------
+   <div class="dock"><div class="dock-inner"><button class="button button--primary button--block">…</button>
+   <nav class="dock-nav"><a aria-current="page"><span class="icon">home</span>Hem</a>…</nav></div></div> */
+.dock { position: fixed; inset: auto 0 0; z-index: 20; background: var(--card); border-top: 2px solid var(--outline-variant); }
+.dock-inner { max-width: var(--page-width); margin: 0 auto; padding: var(--space-md) var(--page-margin) calc(var(--space-sm) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--space-sm); }
+.dock-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-xs); }
+.dock-nav a { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-xs); border: 2px solid transparent; border-radius: var(--radius); color: var(--on-surface-variant); font: 600 12px/16px var(--font-body); }
+.dock-nav a[aria-current="page"] { background: var(--surface-container-low); border-color: var(--secondary-container); color: var(--primary); }
+.dock-nav a[aria-current="page"] .icon { font-variation-settings: "FILL" 1; }
+
+/* ---------- Bottom sheet: <dialog class="sheet">, open with showModal() ---------- */
+.sheet {
+  width: 100%;
+  max-width: var(--page-width);
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: var(--space-lg) var(--page-margin) var(--space-xl);
+  background: var(--card);
+  color: var(--on-surface);
+  border: 0;
+  border-top: 2px solid var(--outline-variant);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  overflow-y: auto;
+}
+.sheet[open] { display: flex; flex-direction: column; gap: var(--space-lg); animation: sheet-in var(--enter); }
+.sheet::backdrop { background: var(--scrim); }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+
+/* ---------- Donut and legend ----------
+   SVG circles go inside .donut; .donut-center sits on top */
+.donut { position: relative; width: 168px; margin: 0 auto; }
+.donut svg { display: block; width: 100%; height: auto; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-md); }
+
+/* ---------- Bar chart ----------
+   <div class="bars"><div class="bar bar--peak" style="--value: 100%"><span>14</span><div></div><small>Jul</small></div>…</div> */
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-sm); height: 168px; }
+.bar { display: grid; grid-template-rows: 16px 1fr 16px; gap: var(--space-xs); min-width: 0; text-align: center; color: var(--on-surface-variant); font: 600 12px/16px var(--font-body); font-variant-numeric: tabular-nums; }
+.bar > div { align-self: end; height: max(var(--value, 0%), 4px); background: var(--primary-container); border-radius: var(--radius-sm); }
+.bar--empty > div { background: var(--surface-container-high); }
+.bar--peak { color: var(--primary); }
+.bar--peak > div { background: var(--primary); }
+.bar small { font: inherit; overflow: hidden; }

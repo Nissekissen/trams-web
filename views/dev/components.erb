@@ -1,0 +1,20 @@
+<h1 class="headline-lg">Komponenter</h1>
+
+<h2 class="eyebrow">Knappar</h2>
+<button class="button button--primary button--block"><%= icon 'add' %>Logga resa</button>
+<button class="button button--block">Logga ut</button>
+<button class="button button--danger button--block">Radera konto</button>
+
+<h2 class="eyebrow">Linjer</h2>
+<div class="cluster" style="flex-wrap: wrap">
+  <% Ride::LINES.each do |line| %><%= line_badge(line) %><% end %>
+</div>
+
+<h2 class="eyebrow">Välj linje</h2>
+<div class="line-tiles">
+  <% Ride::LINES.each do |line| %>
+    <label class="line-tile" style="<%= line_style(line) %>">
+      <input type="radio" name="line" value="<%= line %>"><span><%= line %></span>
+    </label>
+  <% end %>
+</div>

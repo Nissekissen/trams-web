@@ -1,56 +1,59 @@
-<div class="page-header">
-  <div>
-    <div class="eyebrow">Hem</div>
-    <h1>Trams</h1>
-  </div>
-</div>
+<% ridden = @ridden_tram_ids.size %>
+<% percent = @total_trams.zero? ? 0 : (ridden * 100.0 / @total_trams).round %>
 
-<div class="hero-stat card">
-  <div class="hero-stat-value"><%= @week_ride_count %></div>
-  <div class="hero-stat-label">resor den här veckan</div>
-</div>
+<header class="topbar">
+  <h1 class="headline-lg">Trams</h1>
+  <a href="/statistics" class="button button--pill"><%= icon 'bar_chart' %>Statistik</a>
+</header>
 
-<div class="stats-row">
-  <div class="stat-chip">
-    <div class="stat-chip-value"><%= @ride_count %></div>
-    <div class="stat-chip-label">Resor totalt</div>
-  </div>
-  <div class="stat-chip">
-    <div class="stat-chip-value"><%= @ridden_tram_ids.size %>/<%= @total_trams %></div>
-    <div class="stat-chip-label">Spårvagnar</div>
-  </div>
-  <div class="stat-chip">
-    <div class="stat-chip-value"><%= @ridden_lines.size %>/<%= Ride::LINES.size %></div>
-    <div class="stat-chip-label">Linjer</div>
-  </div>
-</div>
-
-<a class="stats-entry-link" href="/statistics">
-  <span>Se detaljerad statistik</span>
-  <i class="ti ti-arrow-right" aria-hidden="true"></i>
-</a>
-
-<% if @recent_rides.any? %>
-  <div class="section-label">Senaste resor</div>
-  <div class="recent-rides">
-    <% @recent_rides.each do |ride| %>
-      <% colors = Ride.color_for(ride.line) %>
-      <div class="recent-ride-row">
-        <div class="recent-ride-line-pill" style="background:<%= colors[:bg] %>; color:<%= colors[:text] %>;"><%= ride.line %></div>
-        <div class="recent-ride-info">
-          <span class="recent-ride-num"><%= h(ride.tram.number) %></span>
-          <span class="recent-ride-model"><%= h(ride.tram.model.name) %></span>
-        </div>
-        <div class="recent-ride-left-box">
-        <form method="post" action="/rides/<%= ride.id %>" class="inline delete-ride-btn-wrapper"
-              onsubmit="return confirm('Ta bort resan? Detta går inte att ångra.');">
-          <%= csrf_tag %>
-          <input type="hidden" name="_method" value="DELETE">
-          <button type="submit" class="btn btn-danger btn-sm">Ta bort</button>
-        </form>
-        <div class="recent-ride-date"><%= ride.ridden_on.strftime('%-d %b') %></div>
-        </div>
-      </div>
-    <% end %>
-  </div>
+<% if @ride&.errors&.any? %>
+  <div class="alert" role="alert">Resan kunde inte loggas: <%= h(@ride.errors.full_messages.join(', ')) %></div>
 <% end %>
+
+<section class="card card--hero stack" aria-label="Flottans framsteg">
+  <div class="between">
+    <p class="headline-md tabular"><%= ridden %> av <%= @total_trams %> vagnar</p>
+    <span class="pill pill--on-hero"><%= @ridden_lines.size %>/<%= Ride::LINES.size %> linjer</span>
+  </div>
+  <div class="stack-sm">
+    <div class="progress progress--hero" role="progressbar" aria-label="Åkta spårvagnar"
+         aria-valuenow="<%= ridden %>" aria-valuemin="0" aria-valuemax="<%= @total_trams %>"
+         style="--value: <%= percent %>%">
+      <div></div>
+    </div>
+    <div class="between label-sm">
+      <span><%= percent %>% av flottan utforskad</span>
+      <span class="tabular"><%= @ride_count %> <%= @ride_count == 1 ? 'resa' : 'resor' %> totalt</span>
+    </div>
+  </div>
+</section>
+
+<section class="grid-2" aria-label="Den här veckan och streak">
+  <div class="card stat">
+    <span class="stat-value accent"><%= @week_ride_count %></span>
+    <span class="label-sm muted"><%= @week_ride_count == 1 ? 'resa' : 'resor' %> den här veckan</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-value <%= 'muted' unless @streak[:active_today] %>">
+      <%= icon 'local_fire_department', "icon--lg icon--fill #{'icon--flame' if @streak[:active_today]}" %>
+      <%= @streak[:days] %>
+    </span>
+    <span class="label-sm muted"><%= @streak[:days] == 1 ? 'dags' : 'dagars' %> streak</span>
+  </div>
+</section>
+
+<section class="stack-sm">
+  <h2 class="eyebrow">Senaste resor</h2>
+  <% if @recent_rides.any? %>
+    <ul class="card card--flush list">
+      <% @recent_rides.each do |ride| %>
+        <%= component :ride_row, ride: ride %>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="card card--muted">
+      <p class="title-md">Inga resor än</p>
+      <p class="muted">Tryck på Logga resa när du kliver på nästa vagn.</p>
+    </div>
+  <% end %>
+</section>

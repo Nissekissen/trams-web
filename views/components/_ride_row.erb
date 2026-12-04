@@ -1,0 +1,10 @@
+<li class="row">
+  <div class="row-main">
+    <%= line_badge ride.line %>
+    <div class="row-text">
+      <span class="tram-id"><%= h(ride.tram.number) %></span>
+      <span class="mono-sm muted"><%= h(ride.tram.model.name) %></span>
+    </div>
+  </div>
+  <time class="label-sm muted tabular" datetime="<%= ride.ridden_on.iso8601 %>"><%= short_date(ride.ridden_on) %></time>
+</li>

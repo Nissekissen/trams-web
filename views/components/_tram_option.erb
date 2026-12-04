@@ -1,0 +1,11 @@
+<label class="row result" hidden
+       data-number="<%= h(tram.number) %>"
+       data-name="<%= h(tram.name.to_s.downcase) %>"
+       data-model-id="<%= model.id %>">
+  <input type="radio" name="tram_id" value="<%= tram.id %>">
+  <span class="row-main">
+    <span class="tram-id"><%= h(tram.number) %></span>
+    <span class="result-name"><%= h(tram.name) %></span>
+  </span>
+  <span class="model-tag"><%= h(model.name) %></span>
+</label>

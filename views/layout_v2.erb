@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trams</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/android-chrome-192x192.png">
+  <% %w[fonts tokens base components].each do |sheet| %>
+    <link rel="stylesheet" href="/css/<%= sheet %>.css?v=<%= File.mtime(File.join(settings.public_folder, 'css', "#{sheet}.css")).to_i %>">
+  <% end %>
+</head>
+<body>
+  <main class="page">
+    <%= yield %>
+  </main>
+  <% if logged_in? %>
+    <div class="dock">
+      <div class="dock-inner">
+        <button type="button" class="button button--primary button--block" data-open-log-sheet><%= icon 'add' %>Logga resa</button>
+        <nav class="dock-nav">
+          <% [['/', 'home', 'Hem'], ['/trams', 'tram', 'Spårvagnar'],
+              ['/rides', 'history', 'Resor'], ['/profile', 'person', 'Profil']].each do |path, glyph, label| %>
+            <a href="<%= path %>" <%= 'aria-current="page"' if nav_active?(path) %>>
+              <%= icon glyph, 'icon--lg' %><%= label %>
+            </a>
+          <% end %>
+        </nav>
+      </div>
+    </div>
+    <%= component :log_sheet %>
+    <script src="/js/log_sheet.js"></script>
+  <% end %>
+</body>
+</html>

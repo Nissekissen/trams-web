@@ -5,6 +5,7 @@ require 'sinatra/namespace'
 require 'securerandom'
 
 class TramsApp < Sinatra::Base
+  helpers ComponentHelpers, DateHelpers
   register Sinatra::Namespace
 
   configure do
@@ -61,7 +62,8 @@ class TramsApp < Sinatra::Base
     end
 
     def nav_active?(path)
-      path == '/' ? request.path_info == '/' : request.path_info.start_with?(path)
+      current = @nav_path || request.path_info
+      path == '/' ? current == '/' : current.start_with?(path)
     end
 
     def apple_nonce
@@ -118,16 +120,23 @@ class TramsApp < Sinatra::Base
 
     def load_home_data(user_id)
       @models          = Model.includes(:trams).order(:name)
+      @streak = current_user.current_streak
       @total_trams     = Tram.count
       @ride_count      = Ride.where(user_id: user_id).count
       @ridden_tram_ids = Ride.where(user_id: user_id).distinct.pluck(:tram_id).to_set
       @ridden_lines    = Ride.where(user_id: user_id).distinct.pluck(:line).to_set
-      week_start       = Date.today - ((Date.today.wday - 1) % 7)
+      week_start       = Ride.today - ((Ride.today.wday - 1) % 7)
       @week_ride_count = Ride.where(user_id: user_id).where('ridden_on >= ?', week_start).count
       @recent_rides    = Ride.where(user_id: user_id)
                              .includes(tram: :model)
                              .order(ridden_on: :desc, created_at: :desc)
                              .limit(10)
+    end
+  end
+
+  if APP_ENV == 'development'
+    get '/dev/components' do
+      erb :'dev/components', layout: :layout_v2
     end
   end
 
@@ -145,7 +154,7 @@ class TramsApp < Sinatra::Base
     return erb :landing, layout: :layout_landing unless logged_in?
 
     load_home_data(current_user.id)
-    erb :index
+    erb :index, layout: :layout_v2
   end
 
   # ---------------------------------------------------------------
@@ -447,7 +456,8 @@ class TramsApp < Sinatra::Base
       redirect "/rides/#{@ride.id}/complete"
     else
       load_home_data(current_user.id)
-      erb :index
+      @nav_path = '/' # this is the home page, although the URL is /rides
+      erb :index, layout: :layout_v2
     end
   end
 

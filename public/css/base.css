@@ -1,0 +1,81 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: 400 14px/20px var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: var(--primary); text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- Type ---------- */
+.display     { font: 800 32px/36px var(--font-headline); letter-spacing: -0.25px; }
+.headline-lg { font: 800 28px/34px var(--font-headline); letter-spacing: -0.25px; }
+.headline-md { font: 700 22px/28px var(--font-headline); }
+.title-lg    { font: 700 18px/24px var(--font-headline); }
+.title-md    { font: 600 16px/22px var(--font-body); }
+.label-sm    { font: 600 12px/16px var(--font-body); letter-spacing: 0.5px; }
+.mono-lg     { font: 700 18px/24px var(--font-mono); }
+.mono-sm     { font: 600 13px/18px var(--font-mono); letter-spacing: 0.25px; }
+.muted       { color: var(--on-surface-variant); }
+.accent      { color: var(--primary); }
+.tabular     { font-variant-numeric: tabular-nums; }
+
+/* ---------- Icons: <span class="icon" aria-hidden="true">add</span> ---------- */
+.icon {
+  font-family: "Material Symbols Outlined";
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-block;
+  width: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  font-feature-settings: "liga";
+  flex-shrink: 0;
+  user-select: none;
+}
+.icon--lg { font-size: 24px; }
+.icon--fill { font-variation-settings: "FILL" 1; }
+.icon--success { color: var(--success); }
+.icon--flame { color: var(--flame); }
+.icon--accent { color: var(--primary); }
+
+/* ---------- Layout ---------- */
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--page-margin) 180px; /* room for the dock */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.stack    { display: flex; flex-direction: column; gap: var(--space-md); }
+.stack-sm { display: flex; flex-direction: column; gap: var(--space-sm); }
+.stack-lg { display: flex; flex-direction: column; gap: var(--space-lg); }
+.cluster  { display: flex; align-items: center; gap: var(--space-sm); }
+.between  { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.grid-2   { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-md); }
+
+[hidden] { display: none !important; } /* also for elements with their own display */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
