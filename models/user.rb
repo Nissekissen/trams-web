@@ -1,7 +1,14 @@
+require 'net/http'
+require 'json'
+require 'digest'
+require 'jwt'
+
 class User < ActiveRecord::Base
   class GoogleEmailNotVerifiedError < StandardError; end
   class GoogleAccountAlreadyLinkedError < StandardError; end
+  class AppleVerificationError < StandardError; end
 
+  APPLE_ISSUER = 'https://appleid.apple.com'
 
   has_many :rides, dependent: :destroy
   has_many :api_tokens, dependent: :destroy
@@ -75,6 +82,33 @@ class User < ActiveRecord::Base
 
     user.update!(google_uid: payload['sub'])
     user
+  end
+
+  def self.apple_jwks(refresh: false)
+    @apple_jwks = nil if refresh
+    @apple_jwks ||= begin
+      response = Net::HTTP.get_response(URI("#{APPLE_ISSUER}/auth/keys"))
+      raise AppleVerificationError, 'Could not fetch Apple keys' unless response.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(response.body)
+    end
+  end
+
+  def self.verify_apple_id_token(id_token, raw_nonce)
+    payload, _header = JWT.decode(
+      id_token, nil, true,
+      algorithms: ['RS256'],
+      jwks: ->(options) { apple_jwks(refresh: options[:invalidate]) },
+      iss: APPLE_ISSUER, verify_iss: true,
+      aud: [ENV.fetch('APPLE_BUNDLE_ID'), ENV['APPLE_SERVICE_ID']].compact, verify_aud: true,
+      required_claims: %w[exp sub nonce]
+    )
+    raise AppleVerificationError, 'Wrong nonce' unless payload['nonce'] ==
+      Digest::SHA256.hexdigest(raw_nonce.to_s)
+
+    payload
+  rescue JWT::DecodeError => e
+    raise AppleVerificationError, e.message
   end
 
   def to_api_hash
