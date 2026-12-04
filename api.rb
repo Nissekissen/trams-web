@@ -20,13 +20,15 @@ class TramsApi < Sinatra::Base
   end
 
   before '/*' do
-    next if request.path_info.start_with?('/auth') && request.path_info != '/auth/link_google' # Might need a better filter if more routes in /auth are excluded in the future
+    next if ['/auth/login', '/auth/google'].include?(request.path_info)
 
     token = request.env['HTTP_AUTHORIZATION']&.sub(/^Bearer /, '')
     halt 401, { error: "Unauthorized" }.to_json if token.nil? || token.empty?
 
-    @current_user = User.find_by(api_token: token)
-    halt 401, { error: "Unauthorized" }.to_json unless @current_user
+    @token = token
+    @api_token = ApiToken.find_by(token_digest: ApiToken.digest(token))
+    halt 401, { error: "Unauthorized" }.to_json unless @api_token
+    @current_user = @api_token.user
   end
 
   namespace '/auth' do
@@ -85,9 +87,14 @@ class TramsApi < Sinatra::Base
       end
 
       {
-        token: user.generate_token,
+        token: @token,
         user: user.to_api_hash
       }.to_json
+    end
+
+    delete '/logout' do
+      @api_token.destroy
+      status 204
     end
 
   end

@@ -43,19 +43,14 @@ class UserTest < Minitest::Test
     assert_equal 1, @user.stats[:ridesThisWeek]
   end
 
-  def test_generate_token_persists_a_new_random_api_token
-    token = @user.generate_token
+  def test_generate_token_keeps_earlier_tokens_valid
+    first = @user.generate_token
+    second = @user.generate_token
 
-    refute_nil token
-    assert_equal token, @user.reload.api_token
-  end
-
-  def test_generate_token_replaces_a_previous_token
-    first_token = @user.generate_token
-    second_token = @user.generate_token
-
-    refute_equal first_token, second_token
-    assert_equal second_token, @user.reload.api_token
+    refute_equal first, second
+    [first, second].each do |token|
+      assert @user.api_tokens.exists?(token_digest: ApiToken.digest(token))
+    end
   end
 
   def test_to_api_hash_shape

@@ -4,6 +4,7 @@ class User < ActiveRecord::Base
 
 
   has_many :rides, dependent: :destroy
+  has_many :api_tokens, dependent: :destroy
 
   has_secure_password
 
@@ -27,8 +28,9 @@ class User < ActiveRecord::Base
   end
 
   def generate_token
-    update!(api_token: SecureRandom.hex(32))
-    api_token
+    token = SecureRandom.hex(32)
+    api_tokens.create!(token_digest: ApiToken.digest(token))
+    token
   end
 
   # Raises Google::Auth::IDTokens::VerificationError for a forged/expired/wrong-audience token.

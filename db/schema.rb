@@ -10,7 +10,16 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_07_08_000002) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_04_000001) do
+  create_table "api_tokens", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_tokens_on_user_id"
+  end
+
   create_table "models", force: :cascade do |t|
     t.string "name", null: false
     t.text "description"
@@ -47,13 +56,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_07_08_000002) do
     t.string "password_digest", null: false
     t.boolean "is_admin", default: false, null: false
     t.boolean "password_set", default: true, null: false
-    t.string "api_token"
     t.string "google_uid"
-    t.index ["api_token"], name: "index_users_on_api_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true
   end
 
+  add_foreign_key "api_tokens", "users"
   add_foreign_key "rides", "trams"
   add_foreign_key "rides", "users"
   add_foreign_key "trams", "models"
