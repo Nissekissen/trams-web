@@ -21,6 +21,7 @@
       <% end %>
 
       <form method="post" action="/signup/start" class="profile-form">
+        <%= csrf_tag %>
         <label for="email">E-post</label>
         <input type="email" id="email" name="email" value="<%= h(@email) %>" required autofocus autocomplete="email" placeholder="din@email.com">
 

@@ -85,6 +85,7 @@
               </button>
             </div>
             <form method="post" action="/rides/<%= ride.id %>" class="confirm-row">
+              <%= csrf_tag %>
               <input type="hidden" name="_method" value="DELETE">
               <input type="hidden" name="redirect_to" value="<%= h(request.fullpath) %>">
               <span>Ta bort?</span>

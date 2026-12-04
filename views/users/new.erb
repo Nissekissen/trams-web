@@ -7,6 +7,7 @@
 
 <div class="card">
   <form method="post" action="/users">
+    <%= csrf_tag %>
     <label for="name">Namn</label>
     <input type="text" id="name" name="name" value="<%= h(@user.name) %>" required autofocus>
 

@@ -17,7 +17,11 @@ class TramsApp < Sinatra::Base
     # logging everyone out on every restart/deploy. Dev/test keep the random
     # fallback since no persistent secret is configured for them.
     set :session_secret, APP_ENV == 'production' ? ENV.fetch('SESSION_SECRET') : ENV.fetch('SESSION_SECRET') { SecureRandom.hex(64) }
-    set :sessions, expire_after: 60 * 60 * 24 * 30
+    set :sessions, expire_after: 60 * 60 * 24 * 30,
+                   same_site: :lax,
+                   httponly: true,
+                   secure: APP_ENV == 'production'
+    set :protection, use: [:authenticity_token], reaction: :deny
   end
 
   # ---------------------------------------------------------------
@@ -42,6 +46,14 @@ class TramsApp < Sinatra::Base
 
     def require_login
       redirect '/login' unless logged_in?
+    end
+
+    def csrf_token
+      Rack::Protection::AuthenticityToken.token(session)
+    end
+
+    def csrf_tag
+      %(<input type="hidden" name="authenticity_token" value="#{csrf_token}">)
     end
 
     def nav_active?(path)
@@ -203,7 +215,7 @@ class TramsApp < Sinatra::Base
     post '/trams' do
       @tram = Tram.new(tram_params)
       if @tram.save
-        redirect '/trams'
+        redirect '/admin/trams'
       else
         @models = Model.ordered
         erb :'admin/trams/new'
@@ -219,7 +231,7 @@ class TramsApp < Sinatra::Base
     put '/trams/:id' do
       @tram = Tram.find(params['id'])
       if @tram.update(tram_params)
-        redirect '/trams'
+        redirect '/admin/trams'
       else
         @models = Model.ordered
         erb :'admin/trams/edit'
@@ -248,6 +260,25 @@ class TramsApp < Sinatra::Base
       erb :'admin/users/index'
     end
 
+    # ---------------------------------------------------------------
+    # Models
+    # ---------------------------------------------------------------
+    get '/models/new' do
+      @model = Model.new
+      erb :'admin/models/new'
+    end
+
+    post '/models' do
+      @model = Model.new(model_params)
+      if @model.save
+        redirect '/admin/trams'
+      else
+        erb :'admin/models/new'
+      end
+    end
+
+
+
   end
 
   # ---------------------------------------------------------------
@@ -269,24 +300,7 @@ class TramsApp < Sinatra::Base
     erb :'trams/show'
   end
 
-  # ---------------------------------------------------------------
-  # Models
-  # ---------------------------------------------------------------
-  get '/models/new' do
-    @model = Model.new
-    erb :'models/new'
-  end
-
-  post '/models' do
-    @model = Model.new(model_params)
-    if @model.save
-      redirect '/trams'
-    else
-      erb :'models/new'
-    end
-  end
-
-  # ---------------------------------------------------------------
+    # ---------------------------------------------------------------
   # Users
   # ---------------------------------------------------------------
 

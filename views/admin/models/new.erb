@@ -6,7 +6,8 @@
 </div>
 
 <div class="card">
-  <form method="post" action="/models">
+  <form method="post" action="/admin/models">
+    <%= csrf_tag %>
     <label for="name">Namn</label>
     <input type="text" id="name" name="name" value="<%= h(@model.name) %>" required autofocus>
 
@@ -15,7 +16,7 @@
 
     <div class="form-actions">
       <button type="submit" class="btn">Spara modell</button>
-      <a href="/trams" class="btn btn-secondary">Avbryt</a>
+      <a href="/admin/trams" class="btn btn-secondary">Avbryt</a>
     </div>
   </form>
 </div>

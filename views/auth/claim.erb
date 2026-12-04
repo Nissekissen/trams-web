@@ -23,6 +23,7 @@
       <% end %>
 
       <form method="post" action="/signup/claim" class="profile-form">
+        <%= csrf_tag %>
         <label>E-post</label>
         <div class="auth-email-locked"><%= h(@user.email) %></div>
 

@@ -5,7 +5,7 @@
   </div>
   <div class="form-actions" style="margin-top:0;">
     <a href="/admin/trams/new" class="btn">+ Lägg till spårvagn</a>
-    <a href="/models/new" class="btn btn-secondary">+ Ny modell</a>
+    <a href="/admin/models/new" class="btn btn-secondary">+ Ny modell</a>
   </div>
 </div>
 
@@ -51,8 +51,9 @@
             </div>
             <div class="form-actions" style="margin-top:0;">
               <a href="/admin/trams/<%= tram.id %>/edit" class="btn btn-secondary btn-sm">Redigera</a>
-              <form method="post" action="/trams/<%= tram.id %>" class="inline"
+              <form method="post" action="/admin/trams/<%= tram.id %>" class="inline"
                     onsubmit="return confirm('Ta bort spårvagn <%= h(tram.number) %>? Detta går inte att ångra.');">
+                <%= csrf_tag %>
                 <input type="hidden" name="_method" value="DELETE">
                 <button type="submit" class="btn btn-danger btn-sm">Ta bort</button>
               </form>

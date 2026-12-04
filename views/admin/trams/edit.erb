@@ -7,6 +7,7 @@
 
 <div class="card">
   <form method="post" action="/admin/trams/<%= @tram.id %>">
+    <%= csrf_tag %>
     <input type="hidden" name="_method" value="PUT">
     <%= erb :'admin/trams/_form' %>
     <div class="form-actions">

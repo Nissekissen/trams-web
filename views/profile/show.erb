@@ -22,6 +22,7 @@
     <div class="form-success"><%= h(@password_success) %></div>
   <% end %>
   <form method="post" action="/profile/password" class="profile-form">
+    <%= csrf_tag %>
     <input type="hidden" name="_method" value="PATCH">
     <label for="current_password">Nuvarande lösenord</label>
     <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
@@ -67,7 +68,7 @@
       function handleGoogleLink(response) {
         fetch('/profile/link_google', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<%= csrf_token %>' },
           body: JSON.stringify({ id_token: response.credential })
         }).then(function (res) {
           if (res.ok) {
@@ -99,6 +100,7 @@
 
 <div class="profile-section profile-danger-zone">
   <form method="post" action="/logout">
+    <%= csrf_tag %>
     <input type="hidden" name="_method" value="DELETE">
     <button type="submit" class="btn-game btn-game--secondary" style="width: 100%;">Logga ut</button>
   </form>
@@ -111,6 +113,7 @@
         <div class="form-error"><%= h(@delete_error) %></div>
       <% end %>
       <form method="post" action="/profile" class="profile-form">
+        <%= csrf_tag %>
         <input type="hidden" name="_method" value="DELETE">
         <% if current_user.password_set? %>
           <label for="delete_password">Bekräfta med ditt lösenord</label>
