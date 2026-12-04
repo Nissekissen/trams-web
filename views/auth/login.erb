@@ -23,10 +23,12 @@
       <% end %>
 
       <div id="g_id_signin_button"></div>
+      <div id="appleid-signin" data-color="black" data-type="continue" style="width: 100%; height: 44px; margin-top: 0.75rem; cursor: pointer;"></div>
 
       <div class="auth-divider" style="margin: 1rem 0; text-align: center; color: var(--color-muted); font-size: 0.85rem;">eller</div>
 
       <form method="post" action="/login" class="profile-form">
+        <%= csrf_tag %>
         <label for="email">E-post</label>
         <input type="email" id="email" name="email" value="<%= h(params['email']) %>" required autofocus autocomplete="email" placeholder="din@email.com">
 
@@ -65,7 +67,7 @@
     function handleGoogleLogin(response) {
       fetch('/auth/google', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<%= csrf_token %>' },
         body: JSON.stringify({ id_token: response.credential })
       }).then(function (res) {
         if (res.ok) {
@@ -75,6 +77,41 @@
         }
       });
     }
+  </script>
+  <script src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/sv_SE/appleid.auth.js"></script>
+  <script>
+    AppleID.auth.init({
+      clientId: "<%= ENV['APPLE_SERVICE_ID'] %>",
+      scope: 'name email',
+      redirectURI: "<%= request.base_url %>/auth/apple",
+      nonce: "<%= Digest::SHA256.hexdigest(apple_nonce) %>",
+      usePopup: true
+    });
+
+    document.addEventListener('AppleIDSignInOnSuccess', function (event) {
+      var data = event.detail;
+      var name = data.user && data.user.name;
+
+      fetch('/auth/apple', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<%= csrf_token %>' },
+        body: JSON.stringify({
+          id_token: data.authorization.id_token,
+          name: name ? [name.firstName, name.lastName].join(' ').trim() : null,
+          code: data.authorization.code
+        })
+      }).then(function (res) {
+        if (res.ok) {
+          window.location.href = res.url;
+        } else {
+          window.location.reload();
+        }
+      });
+    });
+
+    document.addEventListener('AppleIDSignInOnFailure', function (event) {
+      console.warn('Apple sign-in failed', event.detail.error);
+    });
   </script>
 </body>
 </html>

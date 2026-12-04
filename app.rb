@@ -17,7 +17,15 @@ class TramsApp < Sinatra::Base
     # logging everyone out on every restart/deploy. Dev/test keep the random
     # fallback since no persistent secret is configured for them.
     set :session_secret, APP_ENV == 'production' ? ENV.fetch('SESSION_SECRET') : ENV.fetch('SESSION_SECRET') { SecureRandom.hex(64) }
-    set :sessions, expire_after: 60 * 60 * 24 * 30
+    set :sessions, expire_after: 60 * 60 * 24 * 30,
+                   same_site: :lax,
+                   httponly: true,
+                   secure: APP_ENV == 'production'
+    set :protection, use: [:authenticity_token], reaction: :deny unless APP_ENV == 'test'
+    
+    if APP_ENV == 'development'
+      set :host_authorization, permitted_hosts: ['localhost', '127.0.0.1', 'dev.tramsapp.com']
+    end
   end
 
   # ---------------------------------------------------------------
@@ -44,8 +52,20 @@ class TramsApp < Sinatra::Base
       redirect '/login' unless logged_in?
     end
 
+    def csrf_token
+      Rack::Protection::AuthenticityToken.token(session)
+    end
+
+    def csrf_tag
+      %(<input type="hidden" name="authenticity_token" value="#{csrf_token}">)
+    end
+
     def nav_active?(path)
       path == '/' ? request.path_info == '/' : request.path_info.start_with?(path)
+    end
+
+    def apple_nonce
+      session[:apple_nonce] ||= SecureRandom.hex(32)
     end
 
     # Ranks lines by ride count. Returns each segment with pre-computed SVG
@@ -93,7 +113,7 @@ class TramsApp < Sinatra::Base
     end
 
     def ride_params
-      params.slice('user_id', 'tram_id', 'line', 'ridden_on')
+      params.slice('tram_id', 'line', 'ridden_on')
     end
 
     def load_home_data(user_id)
@@ -203,7 +223,7 @@ class TramsApp < Sinatra::Base
     post '/trams' do
       @tram = Tram.new(tram_params)
       if @tram.save
-        redirect '/trams'
+        redirect '/admin/trams'
       else
         @models = Model.ordered
         erb :'admin/trams/new'
@@ -219,7 +239,7 @@ class TramsApp < Sinatra::Base
     put '/trams/:id' do
       @tram = Tram.find(params['id'])
       if @tram.update(tram_params)
-        redirect '/trams'
+        redirect '/admin/trams'
       else
         @models = Model.ordered
         erb :'admin/trams/edit'
@@ -248,6 +268,25 @@ class TramsApp < Sinatra::Base
       erb :'admin/users/index'
     end
 
+    # ---------------------------------------------------------------
+    # Models
+    # ---------------------------------------------------------------
+    get '/models/new' do
+      @model = Model.new
+      erb :'admin/models/new'
+    end
+
+    post '/models' do
+      @model = Model.new(model_params)
+      if @model.save
+        redirect '/admin/trams'
+      else
+        erb :'admin/models/new'
+      end
+    end
+
+
+
   end
 
   # ---------------------------------------------------------------
@@ -269,24 +308,7 @@ class TramsApp < Sinatra::Base
     erb :'trams/show'
   end
 
-  # ---------------------------------------------------------------
-  # Models
-  # ---------------------------------------------------------------
-  get '/models/new' do
-    @model = Model.new
-    erb :'models/new'
-  end
-
-  post '/models' do
-    @model = Model.new(model_params)
-    if @model.save
-      redirect '/trams'
-    else
-      erb :'models/new'
-    end
-  end
-
-  # ---------------------------------------------------------------
+    # ---------------------------------------------------------------
   # Users
   # ---------------------------------------------------------------
 
@@ -312,8 +334,30 @@ class TramsApp < Sinatra::Base
       user = User.from_google_id_token(id_token)
     rescue Google::Auth::IDTokens::VerificationError
       halt 401, 'Ogiltig Google-inloggning'
+    rescue User::GoogleEmailNotVerifiedError
+      halt 401, 'E-postadressen är inte verifierad hos Google'
     end
-    halt 401, 'E-postadressen är inte verifierad hos Google' if user.nil?
+
+    session[:user_id] = user.id
+    redirect '/'
+  end
+
+  post '/auth/apple' do
+    data = JSON.parse(request.body.read)
+
+    begin
+      user = User.from_apple_id_token(
+        data['id_token'],
+        session.delete(:apple_nonce),
+        name: data['name'],
+        authorization_code: data['code'],
+        redirect_uri: "#{request.base_url}/auth/apple"
+      )
+    rescue User::AppleVerificationError
+      halt 401, 'Ogiltig Apple-inloggning'
+    rescue User::AppleEmailMissingError
+      halt 401, 'E-postadressen är inte verifierad hos Apple'
+    end
 
     session[:user_id] = user.id
     redirect '/'
@@ -323,59 +367,7 @@ class TramsApp < Sinatra::Base
     session.clear
     redirect '/login'
   end
-
-  get '/signup' do
-    session.delete(:claim_user_id)
-    @email = params['email']
-    erb :'auth/signup_step1', layout: false
-  end
-
-  post '/signup/start' do
-    email = params['email']&.downcase&.strip
-    if email.nil? || email.empty?
-      @error = 'Ange en e-postadress'
-      @email = email
-      return erb :'auth/signup_step1', layout: false
-    end
-    unless email.match?(URI::MailTo::EMAIL_REGEXP)
-      @error = 'Ogiltig e-postadress'
-      @email = email
-      return erb :'auth/signup_step1', layout: false
-    end
-    existing = User.find_by(email: email)
-    if existing && !existing.password_set?
-      session[:claim_user_id] = existing.id
-      redirect '/signup/claim'
-    else
-      @error = 'Inget konto hittades för den e-postadressen. Skapa ett nytt konto med Google på inloggningssidan.'
-      @email = email
-      erb :'auth/signup_step1', layout: false
-    end
-  end
-
-  get '/signup/claim' do
-    user_id = session[:claim_user_id]
-    redirect '/signup' unless user_id
-    @user = User.find_by(id: user_id)
-    redirect '/signup' unless @user && !@user.password_set?
-    erb :'auth/claim', layout: false
-  end
-
-  post '/signup/claim' do
-    user_id = session[:claim_user_id]
-    redirect '/signup' unless user_id
-    @user = User.find_by(id: user_id)
-    redirect '/signup' unless @user && !@user.password_set?
-    if @user.update(password: params['password'], password_confirmation: params['password_confirmation'], password_set: true)
-      session.delete(:claim_user_id)
-      session[:user_id] = @user.id
-      redirect '/'
-    else
-      @errors = @user.errors.full_messages
-      erb :'auth/claim', layout: false
-    end
-  end
-
+  
   # ---------------------------------------------------------------
   # Profile
   # ---------------------------------------------------------------
@@ -408,6 +400,7 @@ class TramsApp < Sinatra::Base
       return erb :'profile/show'
     end
     if user.update(password: params['new_password'], password_confirmation: params['new_password_confirmation'], password_set: true)
+      user.api_tokens.destroy_all
       @password_success = 'Lösenordet har uppdaterats'
     else
       @password_error = user.errors.full_messages.first
@@ -447,13 +440,13 @@ class TramsApp < Sinatra::Base
   # Rides
   # ---------------------------------------------------------------
   post '/rides' do
-    @ride = Ride.new(ride_params)
+    require_login
+    @ride = current_user.rides.new(ride_params)
     if @ride.save
-      session[:user_id] = @ride.user_id
       session[:complete_ride_id] = @ride.id
       redirect "/rides/#{@ride.id}/complete"
     else
-      load_home_data(@ride.user_id)
+      load_home_data(current_user.id)
       erb :index
     end
   end
@@ -474,7 +467,7 @@ class TramsApp < Sinatra::Base
   delete '/rides/:id' do
     require_login
     ride = Ride.find(params['id'])
-    halt 401 if ride.user_id != current_user.id && !current_user.is_admin
+    halt 403 if ride.user_id != current_user.id && !current_user.is_admin
     tram_id = ride.tram_id
     ride.destroy
 

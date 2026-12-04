@@ -1,11 +1,22 @@
+require 'net/http'
+require 'json'
+require 'digest'
+require 'jwt'
+
 class User < ActiveRecord::Base
   class GoogleEmailNotVerifiedError < StandardError; end
   class GoogleAccountAlreadyLinkedError < StandardError; end
+  class AppleVerificationError < StandardError; end
+  class AppleEmailMissingError < StandardError; end
 
+  APPLE_ISSUER = 'https://appleid.apple.com'
 
   has_many :rides, dependent: :destroy
+  has_many :api_tokens, dependent: :destroy
 
   has_secure_password
+
+  before_destroy :revoke_apple_token
 
   validates :name, presence: { message: "kan inte vara tomt" }
   validates :email, presence: { message: "kan inte vara tomt" },
@@ -27,8 +38,9 @@ class User < ActiveRecord::Base
   end
 
   def generate_token
-    update!(api_token: SecureRandom.hex(32))
-    api_token
+    token = SecureRandom.hex(32)
+    api_tokens.create!(token_digest: ApiToken.digest(token))
+    token
   end
 
   # Raises Google::Auth::IDTokens::VerificationError for a forged/expired/wrong-audience token.
@@ -75,6 +87,70 @@ class User < ActiveRecord::Base
     user
   end
 
+  def self.apple_jwks(refresh: false)
+    @apple_jwks = nil if refresh
+    @apple_jwks ||= begin
+      response = Net::HTTP.get_response(URI("#{APPLE_ISSUER}/auth/keys"))
+      raise AppleVerificationError, 'Could not fetch Apple keys' unless response.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(response.body)
+    end
+  end
+
+  def self.verify_apple_id_token(id_token, raw_nonce)
+    raise AppleVerificationError, 'Missing nonce' if raw_nonce.to_s.empty?
+
+    payload, _header = JWT.decode(
+      id_token, nil, true,
+      algorithms: ['RS256'],
+      jwks: ->(options) { apple_jwks(refresh: options[:invalidate]) },
+      iss: APPLE_ISSUER, verify_iss: true,
+      aud: [ENV.fetch('APPLE_BUNDLE_ID'), ENV['APPLE_SERVICE_ID']].compact, verify_aud: true,
+      required_claims: %w[exp sub nonce]
+    )
+    raise AppleVerificationError, 'Wrong nonce' unless payload['nonce'] ==
+      Digest::SHA256.hexdigest(raw_nonce.to_s)
+
+    payload
+  rescue JWT::DecodeError => e
+    raise AppleVerificationError, e.message
+  end
+
+  def self.from_apple_id_token(id_token, raw_nonce, name: nil, authorization_code: nil, redirect_uri: nil)
+    payload = verify_apple_id_token(id_token, raw_nonce)
+
+    user = find_by(apple_uid: payload['sub']) || link_or_create_from_apple(payload, name)
+    user.store_apple_refresh_token(authorization_code, payload['aud'], redirect_uri) if authorization_code.present?
+    user
+  end
+
+  def self.link_or_create_from_apple(payload, name)
+    email = payload['email']&.downcase
+    verified = payload['email_verified'].to_s == 'true'
+    raise AppleEmailMissingError unless email && verified
+
+    user = find_by(email: email)
+    if user
+      user.update!(apple_uid: payload['sub'])
+      user
+    else
+      create!(
+        email: email,
+        name: name.presence || 'guest',
+        apple_uid: payload['sub'],
+        password: SecureRandom.hex(32),
+        password_set: false
+      )
+    end
+  end
+
+  def store_apple_refresh_token(code, client_id, redirect_uri = nil)
+    token = AppleAuth.exchange_code(code, client_id, redirect_uri: redirect_uri)
+    update!(apple_refresh_token: token, apple_client_id: client_id)
+  rescue StandardError => e
+    warn "Apple code exchange failed for user #{id}: #{e.message}"
+  end
+
   def to_api_hash
 
     {
@@ -83,6 +159,7 @@ class User < ActiveRecord::Base
       email: email,
       riddenTramIds: ridden_tram_ids,
       googleLinked: google_uid.present?,
+      passwordSet: password_set,
       stats: stats
     }
   end
@@ -166,4 +243,13 @@ class User < ActiveRecord::Base
     best_start, best_end = streaks.max_by { |start_day, end_day| end_day - start_day }
     { days: (best_end - best_start).to_i + 1, from: best_start, to: best_end }
   end
+
+  def revoke_apple_token
+    return if apple_refresh_token.blank?
+
+    AppleAuth.revoke(apple_refresh_token, apple_client_id)
+  rescue StandardError => e
+    warn "Apple token revocation failed for user #{id}: #{e.message}"
+  end
+
 end

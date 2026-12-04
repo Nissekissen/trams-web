@@ -14,6 +14,17 @@ services:
       RACK_ENV: production
       DATABASE_URL: postgres://trams:${TRAMS_DB_PASSWORD}@trams-db:5432/trams
       SESSION_SECRET: ${SESSION_SECRET}
+      RESEND_TOKEN: ${RESEND_TOKEN}
+      APP_URL: ${APP_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID}
+      APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID}
+      APPLE_KEY_ID: ${APPLE_KEY_ID}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY}
+      APPLE_SERVICE_ID: ${APPLE_SERVICE_ID}
+      TZ: Europe/Stockholm
+      MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
     depends_on: [trams-db]
 
   trams-db:

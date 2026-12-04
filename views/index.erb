@@ -44,6 +44,7 @@
         <div class="recent-ride-left-box">
         <form method="post" action="/rides/<%= ride.id %>" class="inline delete-ride-btn-wrapper"
               onsubmit="return confirm('Ta bort resan? Detta går inte att ångra.');">
+          <%= csrf_tag %>
           <input type="hidden" name="_method" value="DELETE">
           <button type="submit" class="btn btn-danger btn-sm">Ta bort</button>
         </form>

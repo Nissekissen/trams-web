@@ -184,7 +184,7 @@ class ApiTest < Minitest::Test
       post_json '/auth/link_google', { id_token: 'garbage' }, auth_header(token)
     end
 
-    assert_equal 401, last_response.status
+    assert_equal 422, last_response.status
   end
 
   def test_post_link_google_rejects_an_unverified_email
@@ -195,7 +195,7 @@ class ApiTest < Minitest::Test
       post_json '/auth/link_google', { id_token: 'fake' }, auth_header(token)
     end
 
-    assert_equal 401, last_response.status
+    assert_equal 422, last_response.status
     refute @user.reload.google_uid
   end
 
@@ -239,6 +239,15 @@ class ApiTest < Minitest::Test
     assert_equal @model.id, trams.first['model']['id']
   end
 
+  def test_get_trams_includes_name_and_description
+    @tram.update!(name: 'Test name', description: 'Test description')
+    get '/trams', {}, auth_header(@user.generate_token)
+
+    tram = JSON.parse(last_response.body).first
+    assert_equal 'Test name', tram['name']
+    assert_equal 'Test description', tram['description']
+  end
+
   # --- GET /me, /me/stats, /me/rides ------------------------------------------
 
   def test_get_me_returns_the_current_user
@@ -247,6 +256,18 @@ class ApiTest < Minitest::Test
 
     body = JSON.parse(last_response.body)
     assert_equal @user.id, body['id']
+  end
+
+  def test_delete_me_removes_the_user_and_their_data
+    token = @user.generate_token
+    Ride.create!(user: @user, tram: @tram, line: 1, ridden_on: Date.today)
+
+    delete '/me', {}, auth_header(token)
+
+    assert_equal 204, last_response.status
+    refute User.exists?(@user.id)
+    assert_equal 0, Ride.where(user_id: @user.id).count
+    assert_equal 0, ApiToken.where(user_id: @user.id).count
   end
 
   def test_get_me_stats_returns_the_stats_block
@@ -299,7 +320,7 @@ class ApiTest < Minitest::Test
   def test_create_ride_succeeds_with_valid_params
     token = @user.generate_token
 
-    post_json '/rides', { tramId: @tram.id, lineNumber: 3, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: @tram.id, line: 3, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 200, last_response.status
     body = JSON.parse(last_response.body)
@@ -310,15 +331,26 @@ class ApiTest < Minitest::Test
   def test_create_ride_with_an_invalid_line_returns_422
     token = @user.generate_token
 
-    post_json '/rides', { tramId: @tram.id, lineNumber: 99, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: @tram.id, line: 99, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 422, last_response.status
+  end
+
+  def test_create_ride_without_a_valid_date_returns_422
+    token = @user.generate_token
+
+    [nil, '', 'abc'].each do |date|
+      post_json '/rides', { tramId: @tram.id, line: 3, riddenOn: date }.compact, auth_header(token)
+
+      assert_equal 422, last_response.status, "riddenOn: #{date.inspect}"
+      assert_equal 'validation_failed', JSON.parse(last_response.body)['code']
+    end
   end
 
   def test_create_ride_with_a_nonexistent_tram_does_not_raise
     token = @user.generate_token
 
-    post_json '/rides', { tramId: 999_999, lineNumber: 1, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: 999_999, line: 1, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 422, last_response.status
   end
