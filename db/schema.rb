@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_04_000003) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_04_000004) do
   create_table "api_tokens", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "token_digest", null: false
@@ -34,6 +34,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_04_000003) do
     t.date "ridden_on", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "ridden_at"
     t.index ["tram_id"], name: "index_rides_on_tram_id"
     t.index ["user_id"], name: "index_rides_on_user_id"
   end

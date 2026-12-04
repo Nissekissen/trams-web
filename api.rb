@@ -4,6 +4,7 @@
 require_relative 'config/environment'
 require 'sinatra/base'
 require 'sinatra/namespace'
+require 'time'
 
 class TramsApi < Sinatra::Base
   register Sinatra::Namespace
@@ -29,6 +30,17 @@ class TramsApi < Sinatra::Base
     @api_token = ApiToken.find_by(token_digest: ApiToken.digest(token))
     halt 401, { error: "Unauthorized" }.to_json unless @api_token
     @current_user = @api_token.user
+  end
+
+  helpers do
+    def iso8601_with_offset?(value)
+      return false unless value.to_s.match?(/(Z|[+-]\d{2}:?\d{2})\z/)
+
+      Time.iso8601(value.to_s)
+      true
+    rescue ArgumentError
+      false
+    end
   end
 
   namespace '/auth' do
@@ -123,8 +135,9 @@ class TramsApi < Sinatra::Base
     # should have:
     # id, number, name?, description?, model (id, name), linesSeenOn (list of strings)
 
-    trams = Tram.all
-    trams.map(&:to_api_hash).to_json
+    trams = Tram.includes(:model).to_a
+    lines_by_tram = Tram.lines_by_frequency(trams.map(&:id))
+    trams.map { |tram| tram.to_api_hash(lines_by_tram.fetch(tram.id, [])) }.to_json
   end
 
   get '/me' do
@@ -176,21 +189,34 @@ class TramsApi < Sinatra::Base
     limit = params['limit'] || 10
     halt 400, { error: "Limit must be a positive integer" }.to_json unless limit.to_s.match?(/\A\d+\z/)
 
-    rides = @current_user.rides.order(ridden_on: :desc, id: :desc).limit(limit)
-    rides.map(&:to_api_hash).to_json
+    rides = @current_user.rides
+                         .includes(tram: :model)
+                         .order(ridden_on: :desc)
+                         .order(Arel.sql('ridden_at DESC NULLS LAST'), id: :desc)
+                         .limit(limit)
+                         .to_a
+    lines_by_tram = Tram.lines_by_frequency(rides.map(&:tram_id))
+    rides.map { |ride| ride.to_api_hash(lines_by_tram) }.to_json
   end
 
   post '/rides' do
-    # params: tramId, lineNumber, riddenOn
+    # params: tramId, lineNumber, riddenOn, riddenAt (optional, ISO 8601 with offset)
     # returns: { ride, user }
 
     tram_id = params['tramId']
     line_number = params['lineNumber']
     ridden_on = params['riddenOn']
+    ridden_at = params['riddenAt']
+
+    # Checked here because Active Record turns an unparseable time into nil without complaint
+    unless ridden_at.nil? || iso8601_with_offset?(ridden_at)
+      halt 422, { error: "Ogiltig tidpunkt", code: "invalid_ridden_at" }.to_json
+    end
 
     halt 422, { error: "Ogiltig spårvagn", code: "invalid_tram" }.to_json unless Tram.exists?(tram_id)
 
-    ride = Ride.new(tram_id: tram_id, user_id: @current_user.id, line: line_number, ridden_on: ridden_on)
+    ride = Ride.new(tram_id: tram_id, user_id: @current_user.id, line: line_number,
+                    ridden_on: ridden_on, ridden_at: ridden_at)
 
     if ride.save
       { ride: ride.to_api_hash, user: @current_user.to_api_hash }.to_json

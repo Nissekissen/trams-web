@@ -3,8 +3,13 @@ class Ride < ActiveRecord::Base
   belongs_to :user
 
   LINES = (1..12).to_a
+  TIME_ZONE = 'Europe/Stockholm'
+  # How far ahead ridden_at may be, to allow for a client clock that runs fast
+  CLOCK_SKEW = 5 * 60
   validates :line, inclusion: { in: LINES }
   validates :ridden_on, presence: { message: "måste vara ett giltigt datum" }
+  validate :ridden_at_falls_on_ridden_on
+  validate :ride_is_not_in_the_future
 
   LINE_COLORS = {
     1  => { bg: '#fefefe', text: '#221e1f' },
@@ -21,6 +26,11 @@ class Ride < ActiveRecord::Base
     12 => { bg: '#55c1b5', text: '#00384d' }
   }.freeze
 
+  # Today's date in Sweden, whatever time zone the server runs in
+  def self.today
+    Time.now.in_time_zone(TIME_ZONE).to_date
+  end
+
   def self.ordered
     order(:ridden_on)
   end
@@ -29,12 +39,28 @@ class Ride < ActiveRecord::Base
     LINE_COLORS.fetch(line)
   end
 
-  def to_api_hash
+  # Pass `lines_by_tram` (see Tram.lines_by_frequency) when serializing many rides.
+  def to_api_hash(lines_by_tram = nil)
     {
       id: id,
-      tram: tram.to_api_hash,
+      tram: lines_by_tram ? tram.to_api_hash(lines_by_tram.fetch(tram_id, [])) : tram.to_api_hash,
       line: line.to_s,
-      riddenOn: ridden_on
+      riddenOn: ridden_on,
+      riddenAt: ridden_at&.utc&.iso8601
     }
+  end
+
+  private
+
+  def ride_is_not_in_the_future
+    errors.add(:ridden_on, "kan inte vara i framtiden") if ridden_on && ridden_on > self.class.today
+    errors.add(:ridden_at, "kan inte vara i framtiden") if ridden_at && ridden_at > Time.now + CLOCK_SKEW
+  end
+
+  def ridden_at_falls_on_ridden_on
+    return if ridden_at.nil? || ridden_on.nil?
+    return if ridden_at.in_time_zone(TIME_ZONE).to_date == ridden_on
+
+    errors.add(:ridden_at, "måste vara samma dag som datumet för resan")
   end
 end
