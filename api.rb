@@ -20,7 +20,7 @@ class TramsApi < Sinatra::Base
   end
 
   before '/*' do
-    next if ['/auth/login', '/auth/google'].include?(request.path_info)
+    next if ['/auth/login', '/auth/google', '/auth/apple'].include?(request.path_info)
 
     token = request.env['HTTP_AUTHORIZATION']&.sub(/^Bearer /, '')
     halt 401, { error: "Unauthorized" }.to_json if token.nil? || token.empty?
@@ -88,6 +88,25 @@ class TramsApi < Sinatra::Base
 
       {
         token: @token,
+        user: user.to_api_hash
+      }.to_json
+    end
+
+    post '/apple' do
+      id_token = params[:id_token].to_s
+      nonce = params[:nonce].to_s
+      halt 400, { error: "Missing id_token or nonce" }.to_json if id_token.empty? || nonce.empty?
+
+      begin
+        user = User.from_apple_id_token(id_token, nonce, name: params[:name])
+      rescue User::AppleVerificationError
+        halt 401, { error: "Invalid Apple token" }.to_json
+      rescue User::AppleEmailMissingError
+        halt 401, { error: "Email not verified" }.to_json
+      end
+
+      {
+        token: user.generate_token,
         user: user.to_api_hash
       }.to_json
     end

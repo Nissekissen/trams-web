@@ -13,6 +13,7 @@ class Rack::Attack
 
   AUTH_PATHS = ['/login', '/api/auth/login'].freeze
   GOOGLE_AUTH_PATHS = ['/auth/google', '/api/auth/google'].freeze
+  APPLE_AUTH_PATHS = ['/auth/apple', '/api/auth/apple'].freeze
 
   throttle('logins/ip', limit: 5, period: 60) do |req|
     req.ip if req.post? && AUTH_PATHS.include?(req.path)
@@ -20,5 +21,9 @@ class Rack::Attack
 
   throttle('google-auth/ip', limit: 10, period: 60) do |req|
     req.ip if req.post? && GOOGLE_AUTH_PATHS.include?(req.path)
+  end
+
+  throttle('apple-auth/ip', limit: 10, period: 60) do |req|
+    req.ip if req.post? && APPLE_AUTH_PATHS.include?(req.path)
   end
 end

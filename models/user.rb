@@ -7,6 +7,7 @@ class User < ActiveRecord::Base
   class GoogleEmailNotVerifiedError < StandardError; end
   class GoogleAccountAlreadyLinkedError < StandardError; end
   class AppleVerificationError < StandardError; end
+  class AppleEmailMissingError < StandardError; end
 
   APPLE_ISSUER = 'https://appleid.apple.com'
 
@@ -109,6 +110,31 @@ class User < ActiveRecord::Base
     payload
   rescue JWT::DecodeError => e
     raise AppleVerificationError, e.message
+  end
+
+  def self.from_apple_id_token(id_token, raw_nonce, name: nil)
+    payload = verify_apple_id_token(id_token, raw_nonce)
+
+    user = find_by(apple_uid: payload['sub'])
+    return user if user
+
+    email = payload['email']&.downcase
+    verified = payload['email_verified'].to_s == 'true'
+    raise AppleEmailMissingError unless email && verified
+
+    user = find_by(email: email)
+    if user
+      user.update!(apple_uid: payload['sub'])
+      user
+    else
+      create!(
+        email: email,
+        name: name.presence || 'guest',
+        apple_uid: payload['sub'],
+        password: SecureRandom.hex(32),
+        password_set: false
+      )
+    end
   end
 
   def to_api_hash
