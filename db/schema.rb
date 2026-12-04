@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_04_000002) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_04_000003) do
   create_table "api_tokens", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "token_digest", null: false
@@ -59,6 +59,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_04_000002) do
     t.string "google_uid"
     t.string "apple_uid"
     t.string "apple_refresh_token"
+    t.string "apple_client_id"
     t.index ["apple_uid"], name: "index_users_on_apple_uid", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true

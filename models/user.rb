@@ -16,6 +16,8 @@ class User < ActiveRecord::Base
 
   has_secure_password
 
+  before_destroy :revoke_apple_token
+
   validates :name, presence: { message: "kan inte vara tomt" }
   validates :email, presence: { message: "kan inte vara tomt" },
                     uniqueness: { message: "används redan av ett annat konto", case_sensitive: false },
@@ -112,12 +114,15 @@ class User < ActiveRecord::Base
     raise AppleVerificationError, e.message
   end
 
-  def self.from_apple_id_token(id_token, raw_nonce, name: nil)
+  def self.from_apple_id_token(id_token, raw_nonce, name: nil, authorization_code: nil)
     payload = verify_apple_id_token(id_token, raw_nonce)
 
-    user = find_by(apple_uid: payload['sub'])
-    return user if user
+    user = find_by(apple_uid: payload['sub']) || link_or_create_from_apple(payload, name)
+    user.store_apple_refresh_token(authorization_code, payload['aud']) if authorization_code.present?
+    user
+  end
 
+  def self.link_or_create_from_apple(payload, name)
     email = payload['email']&.downcase
     verified = payload['email_verified'].to_s == 'true'
     raise AppleEmailMissingError unless email && verified
@@ -135,6 +140,12 @@ class User < ActiveRecord::Base
         password_set: false
       )
     end
+  end
+
+  def store_apple_refresh_token(code, client_id)
+    update!(apple_refresh_token: AppleAuth.exchange_code(code, client_id), apple_client_id: client_id)
+  rescue StandardError => e
+    warn "Apple code exchange failed for user #{id}: #{e.message}"
   end
 
   def to_api_hash
@@ -228,4 +239,13 @@ class User < ActiveRecord::Base
     best_start, best_end = streaks.max_by { |start_day, end_day| end_day - start_day }
     { days: (best_end - best_start).to_i + 1, from: best_start, to: best_end }
   end
+
+  def revoke_apple_token
+    return if apple_refresh_token.blank?
+
+    AppleAuth.revoke(apple_refresh_token, apple_client_id)
+  rescue StandardError => e
+    warn "Apple token revocation failed for user #{id}: #{e.message}"
+  end
+
 end

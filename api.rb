@@ -98,7 +98,7 @@ class TramsApi < Sinatra::Base
       halt 400, { error: "Missing id_token or nonce" }.to_json if id_token.empty? || nonce.empty?
 
       begin
-        user = User.from_apple_id_token(id_token, nonce, name: params[:name])
+        user = User.from_apple_id_token(id_token, nonce, name: params[:name], authorization_code: params[:authorization_code])
       rescue User::AppleVerificationError
         halt 401, { error: "Invalid Apple token" }.to_json
       rescue User::AppleEmailMissingError
