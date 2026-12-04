@@ -115,6 +115,11 @@ class TramsApi < Sinatra::Base
     @current_user.to_api_hash.to_json
   end
 
+  delete '/me' do
+    @current_user.destroy!
+    status 204
+  end
+
   get '/me/stats' do
     # Returns the user's stats
     # rideCount, riddenLineCount, riddenTramCount, totalTramCount, ridesThisWeek

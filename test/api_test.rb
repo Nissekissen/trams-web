@@ -258,6 +258,18 @@ class ApiTest < Minitest::Test
     assert_equal @user.id, body['id']
   end
 
+  def test_delete_me_removes_the_user_and_their_data
+    token = @user.generate_token
+    Ride.create!(user: @user, tram: @tram, line: 1, ridden_on: Date.today)
+
+    delete '/me', {}, auth_header(token)
+
+    assert_equal 204, last_response.status
+    refute User.exists?(@user.id)
+    assert_equal 0, Ride.where(user_id: @user.id).count
+    assert_equal 0, ApiToken.where(user_id: @user.id).count
+  end
+
   def test_get_me_stats_returns_the_stats_block
     token = @user.generate_token
     Ride.create!(user: @user, tram: @tram, line: 1, ridden_on: Date.today)
