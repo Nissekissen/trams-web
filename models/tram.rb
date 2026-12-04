@@ -16,6 +16,8 @@ class Tram < ActiveRecord::Base
     {
       id: id,
       number: number,
+      name: name.presence,
+      description: description.presence,
       model: model.to_api_hash,
       linesSeenOn: lines_seen_on.map(&:to_s),
     }

@@ -21,7 +21,7 @@ class TramsApp < Sinatra::Base
                    same_site: :lax,
                    httponly: true,
                    secure: APP_ENV == 'production'
-    set :protection, use: [:authenticity_token], reaction: :deny
+    set :protection, use: [:authenticity_token], reaction: :deny unless APP_ENV == 'test'
   end
 
   # ---------------------------------------------------------------

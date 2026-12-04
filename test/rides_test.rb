@@ -26,6 +26,10 @@ class RidesTest < Minitest::Test
     date.strftime('%-d %b')
   end
 
+  def date_cell(date)
+    %(<div class="ride-date">#{fmt(date)}</div>)
+  end
+
   def test_redirects_to_login_when_not_logged_in
     get '/rides'
 
@@ -112,14 +116,14 @@ class RidesTest < Minitest::Test
     body = last_response.body
 
     assert_equal 200, last_response.status
-    assert_includes body, fmt(Date.today)
-    refute_includes body, fmt(Date.today - 29)
+    assert_includes body, date_cell(Date.today)
+    refute body.include?(date_cell(Date.today - 29)), 'oldest ride should not be on page 1'
 
     total_pages = body[/Sida \d+ av (\d+)/, 1].to_i
     assert total_pages > 1, 'expected more than one page of results'
 
     get '/rides', page: total_pages
-    assert_includes last_response.body, fmt(Date.today - 29)
+    assert_includes last_response.body, date_cell(Date.today - 29)
   end
 
   def test_deleting_a_ride_redirects_to_the_given_redirect_to

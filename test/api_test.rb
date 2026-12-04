@@ -239,6 +239,15 @@ class ApiTest < Minitest::Test
     assert_equal @model.id, trams.first['model']['id']
   end
 
+  def test_get_trams_includes_name_and_description
+    @tram.update!(name: 'Test name', description: 'Test description')
+    get '/trams', {}, auth_header(@user.generate_token)
+
+    tram = JSON.parse(last_response.body).first
+    assert_equal 'Test name', tram['name']
+    assert_equal 'Test description', tram['description']
+  end
+
   # --- GET /me, /me/stats, /me/rides ------------------------------------------
 
   def test_get_me_returns_the_current_user
