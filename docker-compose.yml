@@ -23,6 +23,7 @@ services:
       APPLE_KEY_ID: ${APPLE_KEY_ID}
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY}
       APPLE_SERVICE_ID: ${APPLE_SERVICE_ID}
+      TZ: Europe/Stockholm
     depends_on: [trams-db]
 
   trams-db:

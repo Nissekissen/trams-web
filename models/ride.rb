@@ -40,10 +40,10 @@ class Ride < ActiveRecord::Base
   end
 
   # Pass `lines_by_tram` (see Tram.lines_by_frequency) when serializing many rides.
-  def to_api_hash(lines_by_tram = nil)
+  def to_api_hash
     {
       id: id,
-      tram: lines_by_tram ? tram.to_api_hash(lines_by_tram.fetch(tram_id, [])) : tram.to_api_hash,
+      tramId: tram_id,
       line: line.to_s,
       riddenOn: ridden_on,
       riddenAt: ridden_at&.utc&.iso8601

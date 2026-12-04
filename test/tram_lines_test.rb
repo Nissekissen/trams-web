@@ -48,14 +48,6 @@ class TramLinesTest < Minitest::Test
     assert_equal [], get_json('/trams').first['linesSeenOn']
   end
 
-  def test_my_rides_include_lines_seen_by_others
-    ride(3)
-    ride(7, user: @bo)
-    ride(7, user: @bo)
-
-    assert_equal %w[7 3], get_json('/me/rides').first['tram']['linesSeenOn']
-  end
-
   def test_query_count_does_not_grow_with_the_number_of_trams
     ride(1)
     before = %w[/trams /me/rides].map { |path| count_queries { get_json(path) } }

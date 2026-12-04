@@ -14,21 +14,31 @@ class TramsApi < Sinatra::Base
   end
 
   before do
-    if request.media_type == 'application/json'
-      body = request.body.read
-      JSON.parse(body).each { |k, v| params[k] = v } unless body.empty?
+    content_type :json
+    next unless request.media_type == 'application/json'
+
+    body = request.body&.read.to_s
+    next if body.empty?
+
+    begin
+      data = JSON.parse(body)
+    rescue JSON::ParserError
+      data = nil
     end
+    error!(400, 'invalid_json', 'Ogiltig förfrågan') unless data.is_a?(Hash)
+
+    data.each { |key, value| params[key] = value }
   end
 
   before '/*' do
     next if ['/auth/login', '/auth/google', '/auth/apple'].include?(request.path_info)
 
     token = request.env['HTTP_AUTHORIZATION']&.sub(/^Bearer /, '')
-    halt 401, { error: "Unauthorized" }.to_json if token.nil? || token.empty?
+    error!(401, 'unauthorized', 'Du är inte inloggad') if token.nil? || token.empty?
 
     @token = token
     @api_token = ApiToken.find_by(token_digest: ApiToken.digest(token))
-    halt 401, { error: "Unauthorized" }.to_json unless @api_token
+    error!(401, 'unauthorized', 'Du är inte inloggad') unless @api_token
     @current_user = @api_token.user
   end
 
@@ -41,6 +51,10 @@ class TramsApi < Sinatra::Base
     rescue ArgumentError
       false
     end
+
+    def error!(status, code, message)
+      halt status, { error: message, code: code }.to_json
+    end
   end
 
   namespace '/auth' do
@@ -48,15 +62,15 @@ class TramsApi < Sinatra::Base
       email = params[:email]&.downcase
       password = params[:password]
 
-      halt 400, { error: "Missing email or password" }.to_json if email.nil? || password.nil?
+      error!(400, 'missing_fields', 'Ange e-post och lösenord') if email.nil? || password.nil?
 
       user = User.find_by(email: email)
       if user.nil? || !user.password_set
-        halt 401, { error: "Wrong username/password" }.to_json
+        error!(401, 'invalid_credentials', 'Fel e-post eller lösenord')
       end
 
       if !user.authenticate(password)
-        halt 401, { error: "Wrong username/password" }.to_json
+        error!(401, 'invalid_credentials', 'Fel e-post eller lösenord')
       end
 
       {
@@ -67,14 +81,14 @@ class TramsApi < Sinatra::Base
 
     post '/google' do
       id_token = params[:id_token]
-      halt 400, { error: "Missing id_token" }.to_json if id_token.nil? || id_token.empty?
+      error!(400, 'missing_fields', 'Inloggningsuppgifter saknas') if id_token.nil? || id_token.empty?
 
       begin
         user = User.from_google_id_token(id_token)
       rescue Google::Auth::IDTokens::VerificationError
-        halt 401, { error: "Invalid Google Token" }.to_json
+        error!(401, 'invalid_google_token', 'Ogiltig Google-inloggning')
       rescue User::GoogleEmailNotVerifiedError
-        halt 401, { error: "Email not verified" }.to_json
+        error!(401, 'email_not_verified', 'E-postadressen är inte verifierad')
       end
 
       {
@@ -85,17 +99,16 @@ class TramsApi < Sinatra::Base
 
     post '/link_google' do
       id_token = params[:id_token]
-      halt 400, { error: "Missing id_token" }.to_json if id_token.nil? || id_token.empty?
-
+      error!(400, 'missing_fields', 'Inloggningsuppgifter saknas') if id_token.nil? || id_token.empty?
 
       begin
         user = User.link_google_id_token(id_token, @current_user)
       rescue Google::Auth::IDTokens::VerificationError
-        halt 401, { error: "Invalid Google Token" }.to_json
+        error!(422, 'invalid_google_token', 'Ogiltig Google-inloggning')
       rescue User::GoogleEmailNotVerifiedError
-        halt 401, { error: "Email not verified" }.to_json
+        error!(422, 'email_not_verified', 'E-postadressen är inte verifierad')
       rescue User::GoogleAccountAlreadyLinkedError
-        halt 400, { error: "Google account already linked" }.to_json
+        error!(400, 'google_already_linked', 'Google-kontot är redan länkat')
       end
 
       {
@@ -107,14 +120,14 @@ class TramsApi < Sinatra::Base
     post '/apple' do
       id_token = params[:id_token].to_s
       nonce = params[:nonce].to_s
-      halt 400, { error: "Missing id_token or nonce" }.to_json if id_token.empty? || nonce.empty?
+      error!(400, 'missing_fields', 'Inloggningsuppgifter saknas') if id_token.empty? || nonce.empty?
 
       begin
         user = User.from_apple_id_token(id_token, nonce, name: params[:name], authorization_code: params[:authorization_code])
       rescue User::AppleVerificationError
-        halt 401, { error: "Invalid Apple token" }.to_json
+        error!(401, 'invalid_apple_token', 'Ogiltig Apple-inloggning')
       rescue User::AppleEmailMissingError
-        halt 401, { error: "Email not verified" }.to_json
+        error!(401, 'email_not_verified', 'E-postadressen är inte verifierad')
       end
 
       {
@@ -171,6 +184,7 @@ class TramsApi < Sinatra::Base
     end
 
     if @current_user.update(password: new_password, password_confirmation: confirmation, password_set: true)
+      @current_user.api_tokens.where.not(id: @api_token.id).destroy_all
       { user: @current_user.to_api_hash }.to_json
     else
       halt 422, { error: @current_user.errors.full_messages.join(", "), code: "validation_failed" }.to_json
@@ -187,16 +201,14 @@ class TramsApi < Sinatra::Base
     # Returns the user's rides as a flat list
     # id, tram, line, occuredAt
     limit = params['limit'] || 10
-    halt 400, { error: "Limit must be a positive integer" }.to_json unless limit.to_s.match?(/\A\d+\z/)
+    error!(400, 'invalid_limit', 'Ogiltig gräns') unless limit.to_s.match?(/\A\d+\z/)
 
     rides = @current_user.rides
-                         .includes(tram: :model)
                          .order(ridden_on: :desc)
                          .order(Arel.sql('ridden_at DESC NULLS LAST'), id: :desc)
                          .limit(limit)
                          .to_a
-    lines_by_tram = Tram.lines_by_frequency(rides.map(&:tram_id))
-    rides.map { |ride| ride.to_api_hash(lines_by_tram) }.to_json
+    rides.map(&:to_api_hash).to_json
   end
 
   post '/rides' do
@@ -227,7 +239,7 @@ class TramsApi < Sinatra::Base
 
   delete '/rides/:id' do
     ride = Ride.find_by(id: params['id'], user: @current_user)
-    halt 404, { error: "Ride not found" }.to_json unless ride
+    error!(404, 'ride_not_found', 'Resan hittades inte') unless ride
 
     ride.destroy
     status 200

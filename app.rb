@@ -399,6 +399,7 @@ class TramsApp < Sinatra::Base
       return erb :'profile/show'
     end
     if user.update(password: params['new_password'], password_confirmation: params['new_password_confirmation'], password_set: true)
+      user.api_tokens.destroy_all
       @password_success = 'Lösenordet har uppdaterats'
     else
       @password_error = user.errors.full_messages.first

@@ -184,7 +184,7 @@ class ApiTest < Minitest::Test
       post_json '/auth/link_google', { id_token: 'garbage' }, auth_header(token)
     end
 
-    assert_equal 401, last_response.status
+    assert_equal 422, last_response.status
   end
 
   def test_post_link_google_rejects_an_unverified_email
@@ -195,7 +195,7 @@ class ApiTest < Minitest::Test
       post_json '/auth/link_google', { id_token: 'fake' }, auth_header(token)
     end
 
-    assert_equal 401, last_response.status
+    assert_equal 422, last_response.status
     refute @user.reload.google_uid
   end
 
