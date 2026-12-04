@@ -4,6 +4,7 @@ class Ride < ActiveRecord::Base
 
   LINES = (1..12).to_a
   validates :line, inclusion: { in: LINES }
+  validates :ridden_on, presence: { message: "måste vara ett giltigt datum" }
 
   LINE_COLORS = {
     1  => { bg: '#fefefe', text: '#221e1f' },

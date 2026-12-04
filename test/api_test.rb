@@ -336,6 +336,17 @@ class ApiTest < Minitest::Test
     assert_equal 422, last_response.status
   end
 
+  def test_create_ride_without_a_valid_date_returns_422
+    token = @user.generate_token
+
+    [nil, '', 'abc'].each do |date|
+      post_json '/rides', { tramId: @tram.id, lineNumber: 3, riddenOn: date }.compact, auth_header(token)
+
+      assert_equal 422, last_response.status, "riddenOn: #{date.inspect}"
+      assert_equal 'validation_failed', JSON.parse(last_response.body)['code']
+    end
+  end
+
   def test_create_ride_with_a_nonexistent_tram_does_not_raise
     token = @user.generate_token
 
