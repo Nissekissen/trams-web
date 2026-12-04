@@ -320,7 +320,7 @@ class ApiTest < Minitest::Test
   def test_create_ride_succeeds_with_valid_params
     token = @user.generate_token
 
-    post_json '/rides', { tramId: @tram.id, lineNumber: 3, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: @tram.id, line: 3, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 200, last_response.status
     body = JSON.parse(last_response.body)
@@ -331,7 +331,7 @@ class ApiTest < Minitest::Test
   def test_create_ride_with_an_invalid_line_returns_422
     token = @user.generate_token
 
-    post_json '/rides', { tramId: @tram.id, lineNumber: 99, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: @tram.id, line: 99, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 422, last_response.status
   end
@@ -340,7 +340,7 @@ class ApiTest < Minitest::Test
     token = @user.generate_token
 
     [nil, '', 'abc'].each do |date|
-      post_json '/rides', { tramId: @tram.id, lineNumber: 3, riddenOn: date }.compact, auth_header(token)
+      post_json '/rides', { tramId: @tram.id, line: 3, riddenOn: date }.compact, auth_header(token)
 
       assert_equal 422, last_response.status, "riddenOn: #{date.inspect}"
       assert_equal 'validation_failed', JSON.parse(last_response.body)['code']
@@ -350,7 +350,7 @@ class ApiTest < Minitest::Test
   def test_create_ride_with_a_nonexistent_tram_does_not_raise
     token = @user.generate_token
 
-    post_json '/rides', { tramId: 999_999, lineNumber: 1, riddenOn: Date.today.to_s }, auth_header(token)
+    post_json '/rides', { tramId: 999_999, line: 1, riddenOn: Date.today.to_s }, auth_header(token)
 
     assert_equal 422, last_response.status
   end

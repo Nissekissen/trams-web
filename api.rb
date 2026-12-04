@@ -31,7 +31,7 @@ class TramsApi < Sinatra::Base
   end
 
   before '/*' do
-    next if ['/auth/login', '/auth/google', '/auth/apple'].include?(request.path_info)
+    next if ['/auth/login', '/auth/google', '/auth/apple', '/meta'].include?(request.path_info)
 
     token = request.env['HTTP_AUTHORIZATION']&.sub(/^Bearer /, '')
     error!(401, 'unauthorized', 'Du är inte inloggad') if token.nil? || token.empty?
@@ -143,6 +143,12 @@ class TramsApi < Sinatra::Base
 
   end
 
+  # Public, so the app can check it before login. Raise MIN_APP_VERSION to force an update.
+  get '/meta' do
+    min_version = ENV['MIN_APP_VERSION'].to_s
+    { minAppVersion: min_version.empty? ? '0.0.0' : min_version }.to_json
+  end
+
   get '/trams' do
     # return a flat list of all trams.
     # should have:
@@ -212,11 +218,11 @@ class TramsApi < Sinatra::Base
   end
 
   post '/rides' do
-    # params: tramId, lineNumber, riddenOn, riddenAt (optional, ISO 8601 with offset)
+    # params: tramId, line, riddenOn, riddenAt (optional, ISO 8601 with offset)
     # returns: { ride, user }
 
     tram_id = params['tramId']
-    line_number = params['lineNumber']
+    line_number = params['line']
     ridden_on = params['riddenOn']
     ridden_at = params['riddenAt']
 

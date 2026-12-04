@@ -334,8 +334,9 @@ class TramsApp < Sinatra::Base
       user = User.from_google_id_token(id_token)
     rescue Google::Auth::IDTokens::VerificationError
       halt 401, 'Ogiltig Google-inloggning'
+    rescue User::GoogleEmailNotVerifiedError
+      halt 401, 'E-postadressen är inte verifierad hos Google'
     end
-    halt 401, 'E-postadressen är inte verifierad hos Google' if user.nil?
 
     session[:user_id] = user.id
     redirect '/'
@@ -466,7 +467,7 @@ class TramsApp < Sinatra::Base
   delete '/rides/:id' do
     require_login
     ride = Ride.find(params['id'])
-    halt 401 if ride.user_id != current_user.id && !current_user.is_admin
+    halt 403 if ride.user_id != current_user.id && !current_user.is_admin
     tram_id = ride.tram_id
     ride.destroy
 

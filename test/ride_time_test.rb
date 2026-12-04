@@ -20,7 +20,7 @@ class RideTimeTest < Minitest::Test
   end
 
   def log_ride(ridden_on: '2025-12-04', **extra)
-    body = { tramId: @tram.id, lineNumber: 3, riddenOn: ridden_on }.merge(extra)
+    body = { tramId: @tram.id, line: 3, riddenOn: ridden_on }.merge(extra)
     post '/rides', body.to_json, headers.merge('CONTENT_TYPE' => 'application/json')
   end
 

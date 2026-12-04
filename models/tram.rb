@@ -2,7 +2,7 @@ class Tram < ActiveRecord::Base
   belongs_to :model
   has_many :rides, dependent: :destroy
 
-  validates :number, presence: true
+  validates :number, presence: true, uniqueness: { message: "finns redan" }
 
   def self.ordered
     order(:number)
@@ -31,7 +31,7 @@ class Tram < ActiveRecord::Base
       name: name.presence,
       description: description.presence,
       model: model.to_api_hash,
-      linesSeenOn: lines.map(&:to_s),
+      linesSeenOn: lines,
     }
   end
 end

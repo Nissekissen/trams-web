@@ -1,3 +1,7 @@
+<% if @tram.errors.any? %>
+  <div class="form-error"><%= h(@tram.errors.full_messages.join(', ')) %></div>
+<% end %>
+
 <label for="number">Nummer</label>
 <input type="text" id="number" name="number" value="<%= h(@tram.number) %>" required autofocus>
 

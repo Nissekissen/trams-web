@@ -163,7 +163,7 @@ class RidesTest < Minitest::Test
 
     post "/rides/#{ride.id}", _method: 'DELETE'
 
-    assert_equal 401, last_response.status
+    assert_equal 403, last_response.status
     assert Ride.exists?(ride.id)
   end
 end

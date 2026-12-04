@@ -24,6 +24,7 @@ services:
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY}
       APPLE_SERVICE_ID: ${APPLE_SERVICE_ID}
       TZ: Europe/Stockholm
+      MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
     depends_on: [trams-db]
 
   trams-db:

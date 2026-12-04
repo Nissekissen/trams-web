@@ -44,7 +44,7 @@ class Ride < ActiveRecord::Base
     {
       id: id,
       tramId: tram_id,
-      line: line.to_s,
+      line: line,
       riddenOn: ridden_on,
       riddenAt: ridden_at&.utc&.iso8601
     }

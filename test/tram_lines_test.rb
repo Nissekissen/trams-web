@@ -40,7 +40,7 @@ class TramLinesTest < Minitest::Test
     ride(10, user: @bo)
     ride(6, user: @bo)
 
-    assert_equal %w[10 3 6], get_json('/trams').first['linesSeenOn']
+    assert_equal [10, 3, 6], get_json('/trams').first['linesSeenOn']
     assert_equal [10, 3, 6], @tram.lines_seen_on
   end
 
