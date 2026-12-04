@@ -98,6 +98,8 @@ class User < ActiveRecord::Base
   end
 
   def self.verify_apple_id_token(id_token, raw_nonce)
+    raise AppleVerificationError, 'Missing nonce' if raw_nonce.to_s.empty?
+
     payload, _header = JWT.decode(
       id_token, nil, true,
       algorithms: ['RS256'],

@@ -64,6 +64,10 @@ class TramsApp < Sinatra::Base
       path == '/' ? request.path_info == '/' : request.path_info.start_with?(path)
     end
 
+    def apple_nonce
+      session[:apple_nonce] ||= SecureRandom.hex(32)
+    end
+
     # Ranks lines by ride count. Returns each segment with pre-computed SVG
     # stroke-dasharray/dashoffset so the view can render a donut without JS.
     def donut_segments(lines, radius: 66)
@@ -332,6 +336,21 @@ class TramsApp < Sinatra::Base
       halt 401, 'Ogiltig Google-inloggning'
     end
     halt 401, 'E-postadressen är inte verifierad hos Google' if user.nil?
+
+    session[:user_id] = user.id
+    redirect '/'
+  end
+
+  post '/auth/apple' do
+    data = JSON.parse(request.body.read)
+
+    begin
+      user = User.from_apple_id_token(data['id_token'], session.delete(:apple_nonce), name: data['name'])
+    rescue User::AppleVerificationError
+      halt 401, 'Ogiltig Apple-inloggning'
+    rescue User::AppleEmailMissingError
+      halt 401, 'E-postadressen är inte verifierad hos Apple'
+    end
 
     session[:user_id] = user.id
     redirect '/'
