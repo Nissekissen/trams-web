@@ -341,59 +341,7 @@ class TramsApp < Sinatra::Base
     session.clear
     redirect '/login'
   end
-
-  get '/signup' do
-    session.delete(:claim_user_id)
-    @email = params['email']
-    erb :'auth/signup_step1', layout: false
-  end
-
-  post '/signup/start' do
-    email = params['email']&.downcase&.strip
-    if email.nil? || email.empty?
-      @error = 'Ange en e-postadress'
-      @email = email
-      return erb :'auth/signup_step1', layout: false
-    end
-    unless email.match?(URI::MailTo::EMAIL_REGEXP)
-      @error = 'Ogiltig e-postadress'
-      @email = email
-      return erb :'auth/signup_step1', layout: false
-    end
-    existing = User.find_by(email: email)
-    if existing && !existing.password_set?
-      session[:claim_user_id] = existing.id
-      redirect '/signup/claim'
-    else
-      @error = 'Inget konto hittades för den e-postadressen. Skapa ett nytt konto med Google på inloggningssidan.'
-      @email = email
-      erb :'auth/signup_step1', layout: false
-    end
-  end
-
-  get '/signup/claim' do
-    user_id = session[:claim_user_id]
-    redirect '/signup' unless user_id
-    @user = User.find_by(id: user_id)
-    redirect '/signup' unless @user && !@user.password_set?
-    erb :'auth/claim', layout: false
-  end
-
-  post '/signup/claim' do
-    user_id = session[:claim_user_id]
-    redirect '/signup' unless user_id
-    @user = User.find_by(id: user_id)
-    redirect '/signup' unless @user && !@user.password_set?
-    if @user.update(password: params['password'], password_confirmation: params['password_confirmation'], password_set: true)
-      session.delete(:claim_user_id)
-      session[:user_id] = @user.id
-      redirect '/'
-    else
-      @errors = @user.errors.full_messages
-      erb :'auth/claim', layout: false
-    end
-  end
-
+  
   # ---------------------------------------------------------------
   # Profile
   # ---------------------------------------------------------------
