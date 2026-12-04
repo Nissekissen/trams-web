@@ -116,11 +116,11 @@ class User < ActiveRecord::Base
     raise AppleVerificationError, e.message
   end
 
-  def self.from_apple_id_token(id_token, raw_nonce, name: nil, authorization_code: nil)
+  def self.from_apple_id_token(id_token, raw_nonce, name: nil, authorization_code: nil, redirect_uri: nil)
     payload = verify_apple_id_token(id_token, raw_nonce)
 
     user = find_by(apple_uid: payload['sub']) || link_or_create_from_apple(payload, name)
-    user.store_apple_refresh_token(authorization_code, payload['aud']) if authorization_code.present?
+    user.store_apple_refresh_token(authorization_code, payload['aud'], redirect_uri) if authorization_code.present?
     user
   end
 
@@ -144,8 +144,9 @@ class User < ActiveRecord::Base
     end
   end
 
-  def store_apple_refresh_token(code, client_id)
-    update!(apple_refresh_token: AppleAuth.exchange_code(code, client_id), apple_client_id: client_id)
+  def store_apple_refresh_token(code, client_id, redirect_uri = nil)
+    token = AppleAuth.exchange_code(code, client_id, redirect_uri: redirect_uri)
+    update!(apple_refresh_token: token, apple_client_id: client_id)
   rescue StandardError => e
     warn "Apple code exchange failed for user #{id}: #{e.message}"
   end

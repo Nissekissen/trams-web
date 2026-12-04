@@ -345,7 +345,13 @@ class TramsApp < Sinatra::Base
     data = JSON.parse(request.body.read)
 
     begin
-      user = User.from_apple_id_token(data['id_token'], session.delete(:apple_nonce), name: data['name'])
+      user = User.from_apple_id_token(
+        data['id_token'],
+        session.delete(:apple_nonce),
+        name: data['name'],
+        authorization_code: data['code'],
+        redirect_uri: "#{request.base_url}/auth/apple"
+      )
     rescue User::AppleVerificationError
       halt 401, 'Ogiltig Apple-inloggning'
     rescue User::AppleEmailMissingError

@@ -9,8 +9,10 @@ module AppleAuth
   BASE_URL = 'https://appleid.apple.com'
 
   # trades one-time code with refresh token
-  def self.exchange_code(code, client_id)
-    response = post('/auth/token', client_id, code: code, grant_type: 'authorization_code')
+  def self.exchange_code(code, client_id, redirect_uri: nil)
+    params = { code: code, grant_type: 'authorization_code' }
+    params[:redirect_uri] = redirect_uri if redirect_uri
+    response = post('/auth/token', client_id, params)
     JSON.parse(response.body).fetch('refresh_token')
   end
 

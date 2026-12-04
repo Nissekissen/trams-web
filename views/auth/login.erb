@@ -97,7 +97,8 @@
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<%= csrf_token %>' },
         body: JSON.stringify({
           id_token: data.authorization.id_token,
-          name: name ? [name.firstName, name.lastName].join(' ').trim() : null
+          name: name ? [name.firstName, name.lastName].join(' ').trim() : null,
+          code: data.authorization.code
         })
       }).then(function (res) {
         if (res.ok) {
