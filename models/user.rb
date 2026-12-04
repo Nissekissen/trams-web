@@ -159,6 +159,7 @@ class User < ActiveRecord::Base
       email: email,
       riddenTramIds: ridden_tram_ids,
       googleLinked: google_uid.present?,
+      passwordSet: password_set,
       stats: stats
     }
   end

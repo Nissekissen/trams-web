@@ -139,6 +139,31 @@ class TramsApi < Sinatra::Base
     status 204
   end
 
+  patch '/me/password' do
+    # params: currentPassword (only if the user has set a password), newPassword, newPasswordConfirmation
+    # returns: { user }
+    new_password = params['newPassword'].to_s
+    confirmation = params['newPasswordConfirmation'].to_s
+
+    # 422 rather than 401, so the app doesn't treat a typo as an expired token
+    if @current_user.password_set && !@current_user.authenticate(params['currentPassword'].to_s)
+      halt 422, { error: "Nuvarande lösenord stämmer inte", code: "wrong_password" }.to_json
+    end
+
+    # has_secure_password silently ignores an empty password, so it has to be rejected here
+    halt 422, { error: "Ange ett nytt lösenord", code: "missing_password" }.to_json if new_password.empty?
+
+    if new_password != confirmation
+      halt 422, { error: "De nya lösenorden matchar inte", code: "password_mismatch" }.to_json
+    end
+
+    if @current_user.update(password: new_password, password_confirmation: confirmation, password_set: true)
+      { user: @current_user.to_api_hash }.to_json
+    else
+      halt 422, { error: @current_user.errors.full_messages.join(", "), code: "validation_failed" }.to_json
+    end
+  end
+
   get '/me/stats' do
     # Returns the user's stats
     # rideCount, riddenLineCount, riddenTramCount, totalTramCount, ridesThisWeek
