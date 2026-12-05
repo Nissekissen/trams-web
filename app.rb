@@ -24,7 +24,7 @@ class TramsApp < Sinatra::Base
     set :protection, use: [:authenticity_token], reaction: :deny unless APP_ENV == 'test'
     
     if APP_ENV == 'development'
-      set :host_authorization, permitted_hosts: ['localhost', '127.0.0.1', 'dev.tramsapp.com', 'dev-mac.tramsapp.com']
+      set :host_authorization, permitted_hosts: DEV_PERMITTED_HOSTS
     end
   end
 

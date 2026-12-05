@@ -11,6 +11,7 @@ class TramsApi < Sinatra::Base
 
   configure do
     set :method_override, true
+    set :host_authorization, permitted_hosts: DEV_PERMITTED_HOSTS if APP_ENV == 'development'
   end
 
   before do
