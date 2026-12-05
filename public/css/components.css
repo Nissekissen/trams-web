@@ -298,6 +298,23 @@ a.row:hover, button.row:hover { background: var(--surface-container-low); }
 .date-pill input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .date-pill:focus-within { border-color: var(--primary); }
 
+/* ---------- Celebration (ride logged) ---------- */
+.celebration { padding-top: var(--space-xl); }
+.celebration-header { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); text-align: center; }
+.pill--raised { background: var(--card); border-bottom-width: 4px; padding: var(--space-xs) var(--space-lg); font-size: 15px; line-height: 20px; }
+.pill--model { background: var(--primary-container); color: #fff; border-color: var(--primary-lip); font: 600 13px/18px var(--font-mono); }
+.collectible { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); padding: var(--space-xl); text-align: center; }
+.collectible-top, .collectible-footer { align-self: stretch; }
+.collectible-top .line-badge { width: 40px; height: 40px; border-color: var(--on-fill); font-size: 18px; }
+.collectible-body { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
+.collectible .tram-id--hero { font-size: 32px; line-height: 36px; }
+.collectible-footer { padding-top: var(--space-sm); border-top: 2px solid var(--primary-lip); }
+.collectible-footer .progress--hero { height: 12px; }
+
+/* Staggered fade-up; set --delay per element */
+.reveal { animation: reveal 400ms ease-out var(--delay, 0ms) both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(10px); } }
+
 /* ---------- Disclosure ----------
    <details class="card card--flush disclosure"><summary class="row">…<span class="icon">expand_more</span></summary>
    <div class="disclosure-body">…</div></details> */

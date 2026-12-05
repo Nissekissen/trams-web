@@ -451,6 +451,7 @@ class TramsApp < Sinatra::Base
   post '/rides' do
     require_login
     @ride = current_user.rides.new(ride_params)
+    @ride.ridden_at = Time.now if @ride.ridden_on == Ride.today
     if @ride.save
       session[:complete_ride_id] = @ride.id
       redirect "/rides/#{@ride.id}/complete"
@@ -470,8 +471,10 @@ class TramsApp < Sinatra::Base
     @ridden_tram_count = Ride.where(user_id: user_id).distinct.pluck(:tram_id).size
     @total_trams     = Tram.count
     @ridden_lines_count = Ride.where(user_id: user_id).distinct.pluck(:line).size
-    @first_ride      = Ride.where(user_id: user_id, tram_id: @ride.tram_id).count == 1
-    erb :'rides/complete', layout: false
+    @times_on_tram = Ride.where(user_id: user_id, tram_id: @ride.tram_id).count
+    @streak = current_user.current_streak
+    @common_lines = @ride.tram.lines_seen_on.first(3)
+    erb :'rides/logged', layout: :layout_v2
   end
 
   delete '/rides/:id' do

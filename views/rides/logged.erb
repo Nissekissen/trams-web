@@ -1,0 +1,66 @@
+<% @hide_dock = true # the celebration only has its own Fortsätt button %>
+<% tram = @ride.tram %>
+<% percent = @total_trams.zero? ? 0 : (@ridden_tram_count * 100.0 / @total_trams).round %>
+
+<div class="celebration stack-lg">
+  <header class="celebration-header reveal">
+    <% if @streak[:days].positive? %>
+      <p class="pill pill--raised">
+        <%= icon 'local_fire_department', 'icon--fill icon--flame' %>
+        <%= @streak[:days] %> <%= @streak[:days] == 1 ? 'dags' : 'dagars' %> streak!
+      </p>
+    <% end %>
+    <h1 class="headline-lg accent">Resa loggad!</h1>
+    <p class="muted">Din <%= ordinal(@ride_count) %> resa i Göteborg</p>
+  </header>
+
+  <article class="card card--hero collectible reveal" style="--delay: 120ms">
+    <div class="between collectible-top">
+      <%= line_badge @ride.line, size: :md %>
+      <span class="pill pill--model"><%= h(tram.model.name) %></span>
+    </div>
+    <div class="collectible-body">
+      <p class="tram-id tram-id--hero"><%= h(tram.number) %></p>
+      <% if tram.name.present? %><p class="title-md"><%= h(tram.name) %></p><% end %>
+      <% if tram.description.present? %><p class="label-sm"><%= h(tram.description) %></p><% end %>
+    </div>
+    <div class="collectible-footer stack-sm">
+      <div class="progress progress--hero" role="progressbar" aria-label="Åkta spårvagnar"
+           aria-valuenow="<%= @ridden_tram_count %>" aria-valuemin="0" aria-valuemax="<%= @total_trams %>"
+           style="--value: <%= percent %>%">
+        <div></div>
+      </div>
+      <div class="between label-sm tabular">
+        <span><%= @ridden_tram_count %>/<%= @total_trams %> spårvagnar</span>
+        <span><%= @ridden_lines_count %>/<%= Ride::LINES.size %> linjer</span>
+      </div>
+    </div>
+  </article>
+
+  <section class="grid-2 reveal" style="--delay: 240ms" aria-label="Resestatistik">
+    <div class="card stat">
+      <span class="stat-value accent"><%= ordinal(@times_on_tram) %></span>
+      <span class="label-sm muted">gången med vagn <%= h(tram.number) %></span>
+    </div>
+    <div class="card stat">
+      <span class="stat-value"><%= @ride_count %></span>
+      <span class="label-sm muted"><%= @ride_count == 1 ? 'resa' : 'resor' %> totalt</span>
+    </div>
+  </section>
+
+  <section class="card stack reveal" style="--delay: 360ms">
+    <div class="between">
+      <h2 class="title-md">Vanligast på linjer</h2>
+      <a class="label-sm" href="/trams/<%= tram.id %>">Visa vagn <%= h(tram.number) %></a>
+    </div>
+    <div class="cluster">
+      <% @common_lines.each do |line| %><%= line_badge line %><% end %>
+    </div>
+  </section>
+</div>
+
+<div class="dock reveal" style="--delay: 480ms">
+  <div class="dock-inner">
+    <a href="/" class="button button--primary button--block">Fortsätt</a>
+  </div>
+</div>

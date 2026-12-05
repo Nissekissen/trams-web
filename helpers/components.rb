@@ -16,4 +16,9 @@ module ComponentHelpers
     modifier = "line-badge--#{size}" if size
     %(<span class="line-badge #{modifier}" style="#{line_style(line)}">#{line.to_i}</span>)
   end
+
+  def ordinal(number)
+    suffix = [1, 2].include?(number % 10) && ![11, 12].include?(number % 100) ? 'a' : 'e'
+    "#{number}:#{suffix}"
+  end
 end
