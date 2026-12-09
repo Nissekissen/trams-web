@@ -137,6 +137,25 @@ class TramsApi < Sinatra::Base
       }.to_json
     end
 
+    post '/link_apple' do
+      id_token = params[:id_token].to_s
+      nonce = params[:nonce].to_s
+      error!(400, 'missing_fields', 'Inloggningsuppgifter saknas') if id_token.empty? || nonce.empty?
+
+      begin
+        user = User.link_apple_id_token(id_token, nonce, @current_user, authorization_code: params[:authorization_code])
+      rescue User::AppleVerificationError
+        error!(422, 'invalid_apple_token', 'Ogiltig Apple-inloggning')
+      rescue User::AppleAccountAlreadyLinkedError
+        error!(400, 'apple_already_linked', 'Apple-kontot är redan länkat')
+      end
+
+      {
+        token: @token,
+        user: user.to_api_hash
+      }.to_json
+    end
+
     delete '/logout' do
       @api_token.destroy
       status 204
