@@ -1,24 +1,98 @@
-<div class="landing-hero">
-  <div class="landing-eyebrow">Göteborgs spårvagnar</div>
-  <h1>Håll koll på varje spårvagn du åkt</h1>
-  <p class="landing-lede">Logga dina resor, samla spårvagnar och se hur många linjer du kört.</p>
-  <a href="/login" class="btn-game btn-game--primary">Kom igång</a>
-</div>
+<%# Static home-screen preview shown in the phone; line numbers/trams are example data. %>
+<% preview_rides = [[6, 457, 'M32', '7 Nov'], [3, 413, 'M32', '7 Nov'], [7, 491, 'M33B', '6 Nov'], [10, 526, 'M33A', '6 Nov']] %>
+<div class="landing">
+  <main class="landing-main">
+    <div class="landing-wrap">
+      <div class="landing-brand">Trams</div>
 
-<div class="landing-features">
-  <div class="card landing-feature">
-    <div class="landing-feature-icon"><i class="ti ti-plus" aria-hidden="true"></i></div>
-    <h3>Logga resor</h3>
-    <p class="muted">Registrera varje tur på sekunder</p>
-  </div>
-  <div class="card landing-feature">
-    <div class="landing-feature-icon"><i class="ti ti-train" aria-hidden="true"></i></div>
-    <h3>Samla spårvagnar</h3>
-    <p class="muted">Se vilka du redan åkt</p>
-  </div>
-  <div class="card landing-feature">
-    <div class="landing-feature-icon"><i class="ti ti-chart-bar" aria-hidden="true"></i></div>
-    <h3>Se statistik</h3>
-    <p class="muted">Följ dina resor över tid</p>
-  </div>
+      <div class="landing-hero">
+        <section class="landing-intro" aria-label="Introduktion">
+          <h1>Samla varje spårvagn du åkt.</h1>
+          <p class="title-md muted landing-lead">Logga dina resor på sekunder, bocka av modeller från M29 till M34 och se hur många av stadens 12 linjer du täckt.</p>
+          <a href="/login" class="button button--primary">Kom igång<%= icon 'arrow_forward' %></a>
+          <div class="landing-facts label-sm">
+            <span class="landing-fact"><%= icon 'tram' %>250 vagnar</span>
+            <span class="landing-fact"><%= icon 'route' %>12 linjer</span>
+            <span class="landing-fact"><%= icon 'directions_transit' %>6 modeller</span>
+          </div>
+        </section>
+
+        <section class="landing-stage" aria-label="Förhandsvisning av appen i iPhone">
+          <div class="phone-box">
+            <div class="phone" role="img" aria-label="Trams-appens hemskärm i en iPhone: 22 av 250 vagnar, 8 av 12 linjer, 26 resor totalt och de senaste resorna">
+              <i class="btn-a"></i><i class="btn-b"></i>
+              <div class="ph-screen" aria-hidden="true">
+                <div class="ph-island"></div>
+                <div class="ph-status">
+                  <span>9:41</span>
+                  <span class="ph-right">
+                    <span class="ph-sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span>
+                    <span class="icon" style="font-size:17px;color:#191B22">wifi</span>
+                    <span class="ph-bat"></span>
+                  </span>
+                </div>
+                <div class="ph-app">
+                  <div class="ph-topbar">
+                    <b>Trams</b>
+                    <span class="ph-chip"><span class="icon">bar_chart</span>Statistik</span>
+                  </div>
+                  <div class="ph-content">
+                    <div class="ph-hero-card">
+                      <div class="ph-hc-row"><p>22 av 250 vagnar</p><span class="ph-pill">8/12 linjer</span></div>
+                      <div>
+                        <div class="ph-track"><i></i></div>
+                        <div class="ph-hc-meta"><span>9% av flottan utforskad</span><span>26 resor totalt</span></div>
+                      </div>
+                    </div>
+                    <div class="ph-pair">
+                      <div class="ph-box"><span class="ph-n ph-blue">0</span><span class="ph-l">resor den här veckan</span></div>
+                      <div class="ph-box"><span class="ph-streak"><span class="icon icon--fill">local_fire_department</span><span class="ph-n">3</span></span><span class="ph-l">dagars streak</span></div>
+                    </div>
+                    <div>
+                      <h2 class="ph-label">Senaste resor</h2>
+                      <div class="ph-rides">
+                        <% preview_rides.each do |line, number, model, date| %>
+                          <div class="ph-ride">
+                            <div class="ph-who">
+                              <% colors = Ride.color_for(line) %>
+                              <span class="ph-line" style="background: <%= colors[:bg] %>; color: <%= colors[:text] %>"><%= line %></span>
+                              <div class="ph-num"><b><%= number %></b><span><%= model %></span></div>
+                            </div>
+                            <span class="ph-when"><%= date %></span>
+                          </div>
+                        <% end %>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ph-dock">
+                    <div class="ph-go"><span class="icon">add</span>Logga resa</div>
+                    <div class="ph-nav">
+                      <div class="ph-on"><span class="icon icon--fill">home</span>Hem</div>
+                      <div><span class="icon">tram</span>Spårvagnar</div>
+                      <div><span class="icon">history</span>Resor</div>
+                      <div><span class="icon">person</span>Profil</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ph-homebar"></div>
+                <div class="ph-glare"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="landing-footer-inner">
+      <span class="mono-sm muted">Trams · v0.3.0 · Göteborg</span>
+      <nav class="label-sm">
+        <a href="/about">Om</a>
+        <a href="/privacy">Integritet</a>
+        <a href="/terms">Villkor</a>
+        <a href="https://github.com/Nissekissen/trams-web" class="accent">GitHub</a>
+      </nav>
+    </div>
+  </footer>
 </div>

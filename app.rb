@@ -151,7 +151,7 @@ class TramsApp < Sinatra::Base
   # Dashboard
   # ---------------------------------------------------------------
   get '/' do
-    return erb :landing, layout: :layout_landing unless logged_in?
+    return erb :landing, layout: :layout_landing_v2 unless logged_in?
 
     load_home_data(current_user.id)
     erb :index, layout: :layout_v2

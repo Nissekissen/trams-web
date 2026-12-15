@@ -1,10 +1,10 @@
 /* Self-hosted fonts (all SIL OFL, except Material Symbols: Apache 2.0).
  *
  * The icon font only contains these glyphs:
- *   add, admin_panel_settings, arrow_back, bar_chart, cancel, check, check_circle, chevron_right, close, delete, edit, error, expand_more, history, home, local_fire_department, lock, logout, open_in_new, person, search, tram, visibility, visibility_off
+ *   add, admin_panel_settings, arrow_back, arrow_forward, bar_chart, cancel, check, check_circle, chevron_right, close, delete, directions_transit, edit, error, expand_more, history, home, local_fire_department, lock, logout, open_in_new, person, route, search, tram, visibility, visibility_off, wifi
  * To add one, request this URL with the new name added (alphabetical order),
  * download the woff2 it points to and replace fonts/material-symbols.woff2:
- *   https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,600,0..1,0&display=block&icon_names=add,admin_panel_settings,arrow_back,bar_chart,cancel,check,check_circle,chevron_right,close,delete,edit,error,expand_more,history,home,local_fire_department,lock,logout,open_in_new,person,search,tram,visibility,visibility_off
+ *   https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,600,0..1,0&display=block&icon_names=add,admin_panel_settings,arrow_back,arrow_forward,bar_chart,cancel,check,check_circle,chevron_right,close,delete,directions_transit,edit,error,expand_more,history,home,local_fire_department,lock,logout,open_in_new,person,route,search,tram,visibility,visibility_off,wifi
  */
 
 @font-face {

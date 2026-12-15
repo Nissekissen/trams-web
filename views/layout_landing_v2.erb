@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trams — Spåra spårvagnarna du åkt i Göteborg</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/android-chrome-192x192.png">
+  <% %w[fonts tokens base components landing].each do |sheet| %>
+    <link rel="stylesheet" href="/css/<%= sheet %>.css?v=<%= File.mtime(File.join(settings.public_folder, 'css', "#{sheet}.css")).to_i %>">
+  <% end %>
+</head>
+<body>
+  <%= yield %>
+</body>
+</html>
