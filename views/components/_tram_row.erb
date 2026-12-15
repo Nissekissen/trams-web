@@ -1,0 +1,29 @@
+<%# Not interactive yet: the tram detail page has no redesign. %>
+<% ridden = rides > 0 %>
+<article class="card tram-row <%= ridden ? 'card--active tram-row--ridden' : 'card--muted tram-row--unridden' %>"
+         data-number="<%= h(tram.number.downcase) %>"
+         data-name="<%= h(tram.name.to_s.downcase) %>"
+         data-ridden="<%= ridden %>">
+  <div class="tram-row-main">
+    <div class="tram-row-id">
+      <span class="tram-id tabular"><%= h(tram.number) %></span>
+      <% if ridden %>
+        <%= icon 'check_circle', 'icon--fill icon--success' %>
+        <span class="label-sm muted tabular">· <%= rides %> <%= rides == 1 ? 'resa' : 'resor' %></span>
+      <% else %>
+        <span class="label-sm muted">· Ej åkt</span>
+      <% end %>
+    </div>
+    <% if tram.name.present? %>
+      <p class="tram-row-name <%= 'muted' unless ridden %>"><%= h(tram.name) %></p>
+    <% end %>
+  </div>
+  <% if lines.any? %>
+    <div class="tram-row-lines">
+      <span class="label-sm muted">Vanliga linjer</span>
+      <div class="tram-badges">
+        <% lines.each do |line| %><%= line_badge line, size: 'sm' %><% end %>
+      </div>
+    </div>
+  <% end %>
+</article>

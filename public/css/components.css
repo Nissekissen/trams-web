@@ -44,6 +44,7 @@
   letter-spacing: 0.5px;
 }
 .button--icon { width: 40px; height: 38px; padding: 0; flex-shrink: 0; }
+.button--static { pointer-events: none; }
 .button--round { border-radius: var(--radius-full); }
 .button:disabled, .button[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
 
@@ -281,6 +282,20 @@ a.row:hover, button.row:hover { background: var(--surface-container-low); }
 .result-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .results-empty { padding: var(--space-md) var(--space-lg); text-align: center; }
 .results-empty[hidden] { display: none; }
+
+/* ---------- Tram rows (Spårvagnar) ----------
+   <article class="card card--active tram-row tram-row--ridden"> or "card card--muted tram-row tram-row--unridden" */
+.tram-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); }
+.tram-row-main, .tram-row-lines { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.tram-row-id { display: flex; align-items: center; gap: var(--space-sm); }
+.tram-row-id .icon { font-size: 18px; }
+.tram-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tram-row-lines { align-items: flex-end; flex-shrink: 0; }
+.tram-badges { display: flex; gap: var(--space-xs); }
+.tram-row--unridden .tram-id { color: var(--on-surface-variant); }
+.tram-row--ridden .tram-id { color: var(--primary); }
+.tram-group-name { font: 700 18px/24px var(--font-mono); }
+.tram-empty { text-align: center; }
 
 /* ---------- Date pill: a pill with an invisible date input on top ---------- */
 .date-pill {

@@ -303,9 +303,11 @@ class TramsApp < Sinatra::Base
   # ---------------------------------------------------------------
   get '/trams' do
     require_login
-    @ridden_tram_ids = Ride.where(user_id: current_user.id).distinct.pluck(:tram_id).to_set
-    @lines_by_tram   = Ride.distinct.pluck(:tram_id, :line).group_by(&:first).transform_values { |v| v.map(&:last).sort }
-    erb :'trams/index'
+    @total_trams     = Tram.count
+    @ride_counts     = Ride.where(user_id: current_user.id).group(:tram_id).count
+    @ridden_tram_ids = @ride_counts.keys.to_set
+    @lines_by_tram   = Tram.lines_by_frequency(Tram.select(:id)).transform_values { |lines| lines.first(3) }
+    erb :'trams/index', layout: :layout_v2
   end
 
   get '/trams/:id' do
