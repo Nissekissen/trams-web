@@ -271,7 +271,7 @@ a.row:hover, button.row:hover { background: var(--surface-container-low); }
 
 /* ---------- Search results (radio rows) ----------
    <div class="results list"><label class="row result"><input type="radio">…</label></div> */
-.results { background: var(--surface-container-low); border: 2px solid var(--outline-variant); border-radius: var(--radius-md); overflow: hidden; }
+.results { background: var(--surface-container-low); border: 2px solid var(--outline-variant); border-bottom-width: 4px; border-radius: var(--radius-md); overflow: hidden; min-height: 60px; display: flex; flex-direction: column; justify-content: center; }
 .result { position: relative; cursor: pointer; }
 .result:hover { background: var(--surface-container); }
 .result input { position: absolute; opacity: 0; pointer-events: none; }
@@ -280,6 +280,7 @@ a.row:hover, button.row:hover { background: var(--surface-container-low); }
 .result:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -4px; }
 .result-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .results-empty { padding: var(--space-md) var(--space-lg); text-align: center; }
+.results-empty[hidden] { display: none; }
 
 /* ---------- Date pill: a pill with an invisible date input on top ---------- */
 .date-pill {
@@ -362,7 +363,10 @@ a.row:hover, button.row:hover { background: var(--surface-container-low); }
   overflow-y: auto;
 }
 .sheet[open] { display: flex; flex-direction: column; gap: var(--space-lg); animation: sheet-in var(--enter); }
+html:has(.sheet[open]) { overflow: hidden; } /* the page behind must not scroll when the keyboard opens */
+.sheet { overscroll-behavior: contain; }
 .sheet::backdrop { background: var(--scrim); }
+.sheet-handle { align-self: center; flex-shrink: 0; width: 48px; height: 4px; margin-top: calc(var(--space-xs) * -1); background: var(--outline-variant); border-radius: var(--radius-full); }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 
 /* ---------- Donut and legend ----------

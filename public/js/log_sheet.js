@@ -2,7 +2,6 @@
   var sheet = document.getElementById('log-sheet');
   if (!sheet) return;
 
-  var MAX_RESULTS = 3;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
 
   var form = document.getElementById('log-form');
@@ -12,7 +11,6 @@
   var clearButton = document.getElementById('log-search-clear');
   var results = document.getElementById('log-results');
   var empty = document.getElementById('log-empty');
-  var count = document.getElementById('log-count');
   var submit = document.getElementById('log-submit');
   var submitLabel = document.getElementById('log-submit-label');
   var modelRadios = Array.from(form.querySelectorAll('input[name="model_filter"]'));
@@ -33,13 +31,17 @@
     return null;
   }
 
+  // The number field is the source of truth: a tram is selected exactly when the field holds its
+  // number. The model filter only narrows the suggestion while the number is incomplete.
   function showResults() {
     var query = search.value.trim().toLowerCase();
     var modelId = checkedValue('model_filter');
 
+    var exact = null;
     var matches = [];
     if (query) {
       rows.forEach(function (row) {
+        if (row.dataset.number.toLowerCase() === query) exact = row;
         if (modelId && row.dataset.modelId !== modelId) return;
         var score = rank(row, query);
         if (score !== null) matches.push({ row: row, score: score });
@@ -49,18 +51,14 @@
       });
     }
 
-    var shown = matches.slice(0, MAX_RESULTS).map(function (match) { return match.row; });
+    var suggestion = exact || (matches.length ? matches[0].row : null);
     rows.forEach(function (row) {
-      row.hidden = shown.indexOf(row) === -1;
-      // A tram that is no longer visible must not stay selected
-      if (row.hidden) row.querySelector('input').checked = false;
+      row.hidden = row !== suggestion;
+      row.querySelector('input').checked = row === exact;
     });
-    // Visible rows go first, in rank order
-    shown.slice().reverse().forEach(function (row) { results.prepend(row); });
 
-    results.hidden = shown.length === 0;
-    empty.hidden = !query || shown.length > 0;
-    count.textContent = query ? matches.length + (matches.length === 1 ? ' träff' : ' träffar') : '';
+    empty.hidden = !!suggestion;
+    empty.textContent = query ? 'Ingen spårvagn matchar.' : 'Skriv numret på vagnen du åkte.';
     updateSubmit();
   }
 
@@ -73,19 +71,14 @@
       : 'Logga resa · ' + tram.closest('.result').dataset.number + ' på linje ' + line;
   }
 
-  // Fill the search field with the picked tram's number, which narrows the list to it
+  // Tapping the suggestion fills in its number, which selects it
   function pickTram(input) {
-    input.checked = true;
     search.value = input.closest('.result').dataset.number;
     showResults();
   }
 
   function updateDate() {
     if (!dateInput.value) dateInput.value = dateInput.max;
-    if (dateInput.value === dateInput.max) {
-      dateLabel.textContent = 'Idag';
-      return;
-    }
     var parts = dateInput.value.split('-').map(Number);
     var text = parts[2] + ' ' + MONTHS[parts[1] - 1];
     if (dateInput.value.slice(0, 4) !== dateInput.max.slice(0, 4)) text += ' ' + parts[0];
@@ -103,7 +96,7 @@
   });
 
   search.addEventListener('input', showResults);
-  // Enter picks the top result instead of submitting the form
+  // Enter picks the suggestion instead of submitting the form
   search.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -116,7 +109,7 @@
   clearButton.addEventListener('click', function () {
     search.value = '';
     showResults();
-    search.focus();
+    search.focus({ preventScroll: true });
   });
 
   form.addEventListener('change', function (event) {
@@ -131,7 +124,30 @@
   });
 
   document.querySelectorAll('[data-open-log-sheet]').forEach(function (button) {
-    button.addEventListener('click', function () { sheet.showModal(); });
+    button.addEventListener('click', function () {
+      sheet.showModal();
+      // Opens the number pad on phones; the click is the user gesture that allows it
+      search.focus({ preventScroll: true });
+      fitToViewport();
+    });
+  });
+
+  // On phones the keyboard covers the bottom of the layout viewport instead of resizing it, so the
+  // sheet is lifted above the keyboard and capped to the space that is left.
+  function fitToViewport() {
+    var viewport = window.visualViewport;
+    if (!viewport || !sheet.open) return;
+    var covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    sheet.style.marginBottom = covered + 'px';
+    sheet.style.maxHeight = viewport.height * 0.96 + 'px';
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitToViewport);
+    window.visualViewport.addEventListener('scroll', fitToViewport);
+  }
+  sheet.addEventListener('close', function () {
+    sheet.style.marginBottom = '';
+    sheet.style.maxHeight = '';
   });
 
   // A click on the backdrop lands on the dialog itself, outside its box
