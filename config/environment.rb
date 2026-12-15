@@ -12,6 +12,10 @@ require 'bundler'
 
 APP_ENV = ENV.fetch('RACK_ENV', 'development')
 
+# Hosts Sinatra accepts in development (both the site and the API check this). Anything else, such as a
+# Cloudflare tunnel hostname, is rejected with "Host not permitted" unless it is listed here.
+DEV_PERMITTED_HOSTS = %w[localhost 127.0.0.1 dev.tramsapp.com dev-mac.tramsapp.com].freeze
+
 require 'dotenv'
 Dotenv.load(File.expand_path('../../.env', __FILE__))
 ROOT    = File.expand_path('..', __dir__)

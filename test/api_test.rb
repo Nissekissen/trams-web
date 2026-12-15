@@ -147,6 +147,76 @@ class ApiTest < Minitest::Test
     assert_equal 401, last_response.status
   end
 
+  # --- POST /link_apple -------------------------------------------------------
+
+  def stub_apple_payload(payload)
+    User.stub(:verify_apple_id_token, ->(*) { payload }) { yield }
+  end
+
+  def test_post_link_apple_links_the_current_user_even_with_a_different_email
+    payload = { 'sub' => 'apple-uid-1', 'aud' => 'com.example.trams', 'email' => 'relay@privaterelay.appleid.com', 'email_verified' => true }
+    token = @user.generate_token
+
+    stub_apple_payload(payload) do
+      post_json '/auth/link_apple', { id_token: 'fake', nonce: 'n' }, auth_header(token)
+    end
+
+    assert_equal 200, last_response.status
+    body = JSON.parse(last_response.body)
+    assert_equal token, body['token']
+    assert body['user']['appleLinked']
+    assert_equal 'apple-uid-1', @user.reload.apple_uid
+  end
+
+  def test_post_link_apple_requires_authentication
+    post_json '/auth/link_apple', { id_token: 'fake', nonce: 'n' }
+
+    assert_equal 401, last_response.status
+  end
+
+  def test_post_link_apple_with_missing_fields_is_a_bad_request
+    token = @user.generate_token
+    post_json '/auth/link_apple', { id_token: 'fake' }, auth_header(token)
+
+    assert_equal 400, last_response.status
+  end
+
+  def test_post_link_apple_rejects_an_invalid_token
+    token = @user.generate_token
+
+    User.stub(:verify_apple_id_token, ->(*) { raise User::AppleVerificationError, 'bad' }) do
+      post_json '/auth/link_apple', { id_token: 'garbage', nonce: 'n' }, auth_header(token)
+    end
+
+    assert_equal 422, last_response.status
+    refute @user.reload.apple_uid
+  end
+
+  def test_post_link_apple_rejects_a_user_who_already_has_a_linked_apple_account
+    @user.update!(apple_uid: 'already-linked')
+    token = @user.generate_token
+
+    stub_apple_payload({ 'sub' => 'apple-uid-2', 'aud' => 'x' }) do
+      post_json '/auth/link_apple', { id_token: 'fake', nonce: 'n' }, auth_header(token)
+    end
+
+    assert_equal 400, last_response.status
+    assert_equal 'apple_already_linked', JSON.parse(last_response.body)['code']
+    assert_equal 'already-linked', @user.reload.apple_uid
+  end
+
+  def test_post_link_apple_rejects_an_apple_account_already_linked_to_someone_else
+    User.create!(name: 'Other', email: 'other-apple@example.com', password: 'pw', apple_uid: 'apple-uid-3')
+    token = @user.generate_token
+
+    stub_apple_payload({ 'sub' => 'apple-uid-3', 'aud' => 'x' }) do
+      post_json '/auth/link_apple', { id_token: 'fake', nonce: 'n' }, auth_header(token)
+    end
+
+    assert_equal 400, last_response.status
+    refute @user.reload.apple_uid
+  end
+
   # --- POST /link_google ------------------------------------------------------
 
   def test_post_link_google_links_the_current_user_and_returns_a_token_and_user

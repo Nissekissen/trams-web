@@ -73,6 +73,15 @@ class UserTest < Minitest::Test
     assert @user.to_api_hash[:googleLinked]
   end
 
+  def test_to_api_hash_reports_apple_linked_false_when_not_linked
+    refute @user.to_api_hash[:appleLinked]
+  end
+
+  def test_to_api_hash_reports_apple_linked_true_when_linked
+    @user.update!(apple_uid: 'some-apple-uid')
+    assert @user.to_api_hash[:appleLinked]
+  end
+
   def test_verify_google_id_token_accepts_either_the_web_or_ios_client_id_as_audience
     original_ios_client_id = ENV['GOOGLE_IOS_CLIENT_ID']
     ENV['GOOGLE_IOS_CLIENT_ID'] = 'ios-client-id'

@@ -6,6 +6,7 @@ require 'jwt'
 class User < ActiveRecord::Base
   class GoogleEmailNotVerifiedError < StandardError; end
   class GoogleAccountAlreadyLinkedError < StandardError; end
+  class AppleAccountAlreadyLinkedError < StandardError; end
   class AppleVerificationError < StandardError; end
   class AppleEmailMissingError < StandardError; end
 
@@ -124,6 +125,19 @@ class User < ActiveRecord::Base
     user
   end
 
+  # Links Apple to an existing, signed-in user by Apple's stable `sub`. Unlike sign-in this never
+  # looks at the email: with "Hide My Email" it's a relay address that won't match the account's.
+  def self.link_apple_id_token(id_token, raw_nonce, user, authorization_code: nil, redirect_uri: nil)
+    payload = verify_apple_id_token(id_token, raw_nonce)
+
+    raise AppleAccountAlreadyLinkedError if user.apple_uid
+    raise AppleAccountAlreadyLinkedError if where(apple_uid: payload['sub']).where.not(id: user.id).exists?
+
+    user.update!(apple_uid: payload['sub'])
+    user.store_apple_refresh_token(authorization_code, payload['aud'], redirect_uri) if authorization_code.present?
+    user
+  end
+
   def self.link_or_create_from_apple(payload, name)
     email = payload['email']&.downcase
     verified = payload['email_verified'].to_s == 'true'
@@ -159,6 +173,7 @@ class User < ActiveRecord::Base
       email: email,
       riddenTramIds: ridden_tram_ids,
       googleLinked: google_uid.present?,
+      appleLinked: apple_uid.present?,
       passwordSet: password_set,
       stats: stats
     }
