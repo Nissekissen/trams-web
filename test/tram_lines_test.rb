@@ -45,7 +45,27 @@ class TramLinesTest < Minitest::Test
   end
 
   def test_a_tram_without_rides_has_no_lines
-    assert_equal [], get_json('/trams').first['linesSeenOn']
+    tram = get_json('/trams').first
+    assert_equal [], tram['linesSeenOn']
+    assert_equal [], tram['lineCounts']
+  end
+
+  def test_line_counts_add_up_across_users_in_the_same_order_as_lines_seen_on
+    ride(3)
+    ride(10)
+    ride(10, user: @bo)
+    ride(6, user: @bo)
+
+    tram = get_json('/trams').first
+    assert_equal [{ 'line' => 10, 'rides' => 2 }, { 'line' => 3, 'rides' => 1 }, { 'line' => 6, 'rides' => 1 }],
+                 tram['lineCounts']
+    assert_equal tram['linesSeenOn'], tram['lineCounts'].map { |c| c['line'] }
+  end
+
+  def test_line_counts_only_expose_totals_not_who_rode
+    ride(3, user: @bo)
+
+    assert_equal [{ 'line' => 3, 'rides' => 1 }], get_json('/trams').first['lineCounts']
   end
 
   def test_query_count_does_not_grow_with_the_number_of_trams

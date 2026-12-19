@@ -172,11 +172,12 @@ class TramsApi < Sinatra::Base
   get '/trams' do
     # return a flat list of all trams.
     # should have:
-    # id, number, name?, description?, model (id, name), linesSeenOn (list of strings)
+    # id, number, name?, description?, model (id, name), linesSeenOn (lines, most frequent first),
+    # lineCounts ([{ line, rides }], same order; totals across all users, never who rode)
 
     trams = Tram.includes(:model).to_a
-    lines_by_tram = Tram.lines_by_frequency(trams.map(&:id))
-    trams.map { |tram| tram.to_api_hash(lines_by_tram.fetch(tram.id, [])) }.to_json
+    counts_by_tram = Tram.line_counts_by_tram(trams.map(&:id))
+    trams.map { |tram| tram.to_api_hash(counts_by_tram.fetch(tram.id, [])) }.to_json
   end
 
   get '/me' do
